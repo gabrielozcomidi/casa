@@ -1,0 +1,49 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Casa",
+        "description": "Pick the entities Casa should wire into. Everything is editable later from inside the dashboard (tap the gear in the top-right).\n\nYou can leave any field blank — the dashboard shows a graceful 'not configured' state for missing entities.\n\n[Docs & source]({docs_url})",
+        "data": {
+          "user": "Your name",
+          "place": "Place name",
+          "light_living": "Living Room light",
+          "light_kitchen": "Kitchen light",
+          "light_bed": "Bedroom light",
+          "wled_tv": "TV WLED strip (optional)",
+          "climate": "Whole-home climate",
+          "media": "Default speaker",
+          "weather": "Weather entity"
+        },
+        "data_description": {
+          "user": "Shown in the greeting (e.g. 'Good evening, Gabriel')",
+          "place": "Shown next to the outdoor temperature",
+          "wled_tv": "Optional — leave blank if you don't have a WLED strip behind the TV"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Casa is already configured. Remove the existing entry first if you want to start over."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Re-configure Casa",
+        "description": "Change which entities Casa wires into. All other settings live inside the dashboard itself (tap the gear icon).",
+        "data": {
+          "user": "Your name",
+          "place": "Place name",
+          "light_living": "Living Room light",
+          "light_kitchen": "Kitchen light",
+          "light_bed": "Bedroom light",
+          "wled_tv": "TV WLED strip",
+          "climate": "Whole-home climate",
+          "media": "Default speaker",
+          "weather": "Weather entity"
+        }
+      }
+    }
+  },
+  "title": "Casa"
+}

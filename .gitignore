@@ -1,0 +1,43 @@
+# ---- Personal / secret ---------------------------------------------------
+# Your local working copy of dashboard.html WITH the real HA token — never commit this
+dashboard.local.html
+*.local.html
+*.env
+secrets.yaml
+
+# ---- Tooling / notes -----------------------------------------------------
+# Claude Code + private project memory
+.claude/
+CLAUDE.md
+memory/
+
+# ---- Python --------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# ---- Node (not currently used but common junk drawer) -------------------
+node_modules/
+npm-debug.log*
+
+# ---- OS / editor cruft --------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
