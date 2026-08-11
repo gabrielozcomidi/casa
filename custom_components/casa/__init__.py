@@ -2,8 +2,11 @@
 
 A tablet-first, animation-rich, drag-and-drop dashboard for Home Assistant.
 This integration serves the self-contained `casa.html` from a stable static
-path, registers a sidebar panel, and exposes two WebSocket commands the
-dashboard uses to read and persist its entity mappings.
+path, registers Casa as a real Lovelace dashboard (so it appears in
+Settings → Dashboards and is default-settable per device), and exposes two
+WebSocket commands the dashboard uses to read and persist its entity
+mappings. Falls back to the older sidebar-panel mechanism if the Lovelace
+dashboards collection API isn't available on the running HA version.
 """
 from __future__ import annotations
 
@@ -29,6 +32,11 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 FRONTEND_DIR = Path(__file__).parent / "frontend"
+DASHBOARD_ICON = "mdi:home-roof"
+# What kind of frontend surface we registered for this entry. Kept in
+# hass.data[DOMAIN][entry_id]["_surface"] so async_unload_entry cleans up the right thing.
+SURFACE_DASHBOARD = "dashboard"
+SURFACE_PANEL = "panel"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -58,22 +66,36 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up a Casa config entry — registers the sidebar panel."""
-    hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = dict(entry.data or {})
+    """Set up a Casa config entry.
 
-    # Register the sidebar panel — HA's built-in "iframe" panel type embeds our HTML.
+    Prefers registering Casa as a proper Lovelace dashboard so it shows up in
+    Settings → Dashboards and can be picked as the default per device. Falls
+    back to the legacy sidebar-panel mechanism if the Lovelace collection API
+    isn't reachable (older HA versions or an unusual state during setup).
+    """
+    hass.data.setdefault(DOMAIN, {})
+    hass.data[DOMAIN][entry.entry_id] = {**(entry.data or {}), "_surface": None}
+
     dashboard_url = f"{STATIC_URL_PATH}/casa.html"
-    frontend.async_register_built_in_panel(
-        hass,
-        component_name="iframe",
-        sidebar_title=entry.title or "Casa",
-        sidebar_icon="mdi:home-roof",
-        frontend_url_path=PANEL_URL_PATH,
-        config={"url": dashboard_url},
-        require_admin=False,
-    )
-    _LOGGER.info("Casa sidebar panel registered at /%s", PANEL_URL_PATH)
+    title = entry.title or "Casa"
+
+    surface = await _register_dashboard(hass, entry, title, dashboard_url)
+    if surface is None:
+        # Fall back to the legacy panel registration — sidebar still works,
+        # just not default-settable in Settings → Dashboards.
+        frontend.async_register_built_in_panel(
+            hass,
+            component_name="iframe",
+            sidebar_title=title,
+            sidebar_icon=DASHBOARD_ICON,
+            frontend_url_path=PANEL_URL_PATH,
+            config={"url": dashboard_url},
+            require_admin=False,
+        )
+        surface = SURFACE_PANEL
+        _LOGGER.info("Casa registered as sidebar panel at /%s (fallback mode)", PANEL_URL_PATH)
+
+    hass.data[DOMAIN][entry.entry_id]["_surface"] = surface
 
     # Push updates back to the dashboard if the user re-runs the Options Flow.
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -81,11 +103,146 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Tear down when the user removes the integration."""
-    frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    """Tear down when the user removes the integration.
+
+    Only tear down the surface we actually registered — the fallback path
+    means we might have created a panel OR a dashboard on setup, not both.
+    """
+    surface = hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get("_surface")
+
+    if surface == SURFACE_DASHBOARD:
+        await _remove_dashboard(hass)
+    elif surface == SURFACE_PANEL:
+        try:
+            frontend.async_remove_panel(hass, PANEL_URL_PATH)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("No Casa panel to remove: %s", err)
+    else:
+        # Unknown surface — try both, best effort.
+        await _remove_dashboard(hass)
+        try:
+            frontend.async_remove_panel(hass, PANEL_URL_PATH)
+        except Exception:  # noqa: BLE001
+            pass
+
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
-    _LOGGER.info("Casa sidebar panel removed")
+    _LOGGER.info("Casa integration unloaded (surface=%s)", surface)
     return True
+
+
+# ---------------------------------------------------------------------------
+# Lovelace dashboard registration — the modern path.
+# ---------------------------------------------------------------------------
+
+async def _register_dashboard(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    title: str,
+    dashboard_url: str,
+) -> str | None:
+    """Register Casa as a Lovelace 'webpage' dashboard (iframe view).
+
+    Returns SURFACE_DASHBOARD on success, or None if the Lovelace API isn't
+    reachable and the caller should fall back to the legacy panel path.
+    """
+    try:
+        # Import lazily so a broken import path degrades gracefully to the panel fallback.
+        from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN  # noqa: PLC0415
+    except ImportError:
+        _LOGGER.debug("Lovelace component unavailable; using panel fallback")
+        return None
+
+    lovelace_data = hass.data.get(LOVELACE_DOMAIN)
+    if not lovelace_data:
+        _LOGGER.debug("Lovelace data not initialised; using panel fallback")
+        return None
+
+    dashboards_collection = lovelace_data.get("dashboards_collection")
+    if not dashboards_collection:
+        _LOGGER.debug("Lovelace dashboards_collection missing; using panel fallback")
+        return None
+
+    try:
+        # Check if a dashboard with our url_path already exists (e.g. from a
+        # previous install or a manual Webpage dashboard the user created).
+        existing = None
+        for item in dashboards_collection.async_items():
+            if item.get("url_path") == PANEL_URL_PATH:
+                existing = item
+                break
+
+        if existing is None:
+            await dashboards_collection.async_create_item(
+                {
+                    "url_path": PANEL_URL_PATH,
+                    "title": title,
+                    "icon": DASHBOARD_ICON,
+                    "show_in_sidebar": True,
+                    "require_admin": False,
+                    "mode": "storage",
+                }
+            )
+            _LOGGER.info("Casa Lovelace dashboard created at /%s", PANEL_URL_PATH)
+        else:
+            _LOGGER.debug("Casa dashboard entry already exists — reusing")
+
+        # Populate the dashboard config with a single iframe view so it renders
+        # our HTML full-screen. Safe to overwrite even if it existed — we're
+        # the integration that owns this url_path.
+        dashboards = lovelace_data.get("dashboards") or {}
+        dashboard = dashboards.get(PANEL_URL_PATH)
+        if dashboard is not None:
+            iframe_config = {
+                "views": [
+                    {
+                        "type": "panel",
+                        "path": "casa",
+                        "title": title,
+                        "cards": [
+                            {
+                                "type": "iframe",
+                                "url": dashboard_url,
+                                "aspect_ratio": "100%",
+                            }
+                        ],
+                    }
+                ]
+            }
+            try:
+                await dashboard.async_save(iframe_config)
+                _LOGGER.debug("Casa dashboard config populated with iframe view")
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning(
+                    "Casa dashboard entry exists but config couldn't be saved: %s. "
+                    "Open the dashboard once in HA to seed it manually.", err,
+                )
+
+        return SURFACE_DASHBOARD
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.warning("Could not register Casa as a Lovelace dashboard: %s; falling back to panel", err)
+        return None
+
+
+async def _remove_dashboard(hass: HomeAssistant) -> None:
+    """Remove the Casa Lovelace dashboard entry on integration unload."""
+    try:
+        from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN  # noqa: PLC0415
+    except ImportError:
+        return
+    lovelace_data = hass.data.get(LOVELACE_DOMAIN)
+    if not lovelace_data:
+        return
+    dashboards_collection = lovelace_data.get("dashboards_collection")
+    if not dashboards_collection:
+        return
+    try:
+        for item in list(dashboards_collection.async_items()):
+            if item.get("url_path") == PANEL_URL_PATH:
+                await dashboards_collection.async_delete_item(item["id"])
+                _LOGGER.info("Casa Lovelace dashboard removed")
+                break
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.debug("Could not remove Casa dashboard (already gone?): %s", err)
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
