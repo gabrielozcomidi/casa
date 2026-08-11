@@ -184,6 +184,10 @@ async def _register_dashboard(
                 break
 
         if existing is None:
+            # NOTE: do not pass "mode" here — the DashboardsCollection create
+            # schema uses PREVENT_EXTRA and only accepts url_path/title/icon/
+            # show_in_sidebar/require_admin. Storage mode is implied. The
+            # url_path MUST contain a hyphen (url_slug validator) or this raises.
             await dashboards_collection.async_create_item(
                 {
                     "url_path": PANEL_URL_PATH,
@@ -191,7 +195,6 @@ async def _register_dashboard(
                     "icon": DASHBOARD_ICON,
                     "show_in_sidebar": True,
                     "require_admin": False,
-                    "mode": "storage",
                 }
             )
             _LOGGER.info("Casa Lovelace dashboard created at /%s", PANEL_URL_PATH)
