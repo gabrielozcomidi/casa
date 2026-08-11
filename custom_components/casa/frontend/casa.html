@@ -1655,6 +1655,45 @@ function demoBrowse(){
   return Promise.resolve({children:names.map((n,i)=>({title:n,media_content_id:"demo/"+i,media_content_type:"music",thumbnail:null,can_play:true,can_expand:true}))});
 }
 
+/* Auto-discover this user's Stremio entities from the live registry.
+ * Stremio names its entities  <domain>.stremio_<account-slug>_<role>  where the
+ * slug is derived from the signed-in account and so differs for every user —
+ * which is why the shipped CONFIG.media values are placeholders (…_yourname_…).
+ * After the state dump lands we heal any of the three media entities that isn't
+ * present in the registry by pattern-matching the real one. An entity the user
+ * has explicitly mapped (and that exists) is left untouched, so deliberate
+ * overrides still win. No-op on installs without the Stremio integration. */
+function discoverStremioEntities(store){
+  const M = CONFIG.media; if(!M) return;
+  const all = store.all;
+  const has = id => !!id && all[id] !== undefined;
+  const keys = Object.keys(all);
+  const findFirst = re => keys.find(k=>re.test(k));
+
+  // The continue-watching sensor drives the poster rail — resolve it first,
+  // preferring an account that actually has items (covers multi-account setups).
+  if(!has(M.continueWatching)){
+    const cands = keys.filter(k=>/^sensor\.stremio_.+_continue_watching_count$/.test(k));
+    const withItems = cands.find(k=>Array.isArray(all[k].attributes?.items) && all[k].attributes.items.length);
+    const chosen = withItems || cands[0];
+    if(chosen) M.continueWatching = chosen;
+  }
+  // Derive the account slug from the resolved CW sensor so the sibling player and
+  // current-watching sensor come from the SAME account, not just any Stremio one.
+  const slug = (/^sensor\.stremio_(.+)_continue_watching_count$/.exec(M.continueWatching||"")||[])[1] || null;
+
+  if(!has(M.stremioPlayer)){
+    const sib = slug ? `media_player.stremio_${slug}_stremio` : null;
+    M.stremioPlayer = (has(sib) && sib) || findFirst(/^media_player\.stremio_.+_stremio$/) || M.stremioPlayer;
+  }
+  if(!has(M.currentWatching)){
+    const sib = slug ? `sensor.stremio_${slug}_current_watching` : null;
+    M.currentWatching = (has(sib) && sib) || findFirst(/^sensor\.stremio_.+_current_watching$/) || M.currentWatching;
+  }
+
+  if(has(M.continueWatching)) console.log("[Casa] Stremio entities resolved:", M.continueWatching, M.stremioPlayer, M.currentWatching);
+}
+
 /* LIVE: Home Assistant WebSocket transport */
 function connectLive(store){
   return new Promise((resolve,reject)=>{
@@ -1670,7 +1709,11 @@ function connectLive(store){
       const m=JSON.parse(ev.data);
       if(m.type==="auth_required") ws.send(JSON.stringify({type:"auth",access_token:CONFIG.token}));
       else if(m.type==="auth_ok"){
-        sendCmd({type:"get_states"}).then(r=>{ const obj={}; (r||[]).forEach(s=>obj[s.entity_id]=s); store.setStates(obj); });
+        sendCmd({type:"get_states"}).then(r=>{
+          const obj={}; (r||[]).forEach(s=>obj[s.entity_id]=s); store.setStates(obj);
+          discoverStremioEntities(store);
+          if(typeof show==="function" && current==="media") show(current);  // refresh the poster rail if Media is already open
+        });
         ws.send(JSON.stringify({id:id++,type:"subscribe_events",event_type:"state_changed"}));
         resolve();
       }
