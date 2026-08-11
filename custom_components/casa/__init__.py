@@ -134,6 +134,18 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 # Lovelace dashboard registration — the modern path.
 # ---------------------------------------------------------------------------
 
+def _lovelace_get(lovelace_data, key):
+    """Read a field from HA's lovelace data across versions.
+
+    On modern HA (2024.11+) hass.data["lovelace"] is a ``LovelaceData``
+    dataclass accessed via attributes; on older versions it's a plain dict.
+    Return None if the field is absent under either shape.
+    """
+    if isinstance(lovelace_data, dict):
+        return lovelace_data.get(key)
+    return getattr(lovelace_data, key, None)
+
+
 async def _register_dashboard(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -157,7 +169,7 @@ async def _register_dashboard(
         _LOGGER.debug("Lovelace data not initialised; using panel fallback")
         return None
 
-    dashboards_collection = lovelace_data.get("dashboards_collection")
+    dashboards_collection = _lovelace_get(lovelace_data, "dashboards_collection")
     if not dashboards_collection:
         _LOGGER.debug("Lovelace dashboards_collection missing; using panel fallback")
         return None
@@ -189,7 +201,7 @@ async def _register_dashboard(
         # Populate the dashboard config with a single iframe view so it renders
         # our HTML full-screen. Safe to overwrite even if it existed — we're
         # the integration that owns this url_path.
-        dashboards = lovelace_data.get("dashboards") or {}
+        dashboards = _lovelace_get(lovelace_data, "dashboards") or {}
         dashboard = dashboards.get(PANEL_URL_PATH)
         if dashboard is not None:
             iframe_config = {
@@ -232,7 +244,7 @@ async def _remove_dashboard(hass: HomeAssistant) -> None:
     lovelace_data = hass.data.get(LOVELACE_DOMAIN)
     if not lovelace_data:
         return
-    dashboards_collection = lovelace_data.get("dashboards_collection")
+    dashboards_collection = _lovelace_get(lovelace_data, "dashboards_collection")
     if not dashboards_collection:
         return
     try:
