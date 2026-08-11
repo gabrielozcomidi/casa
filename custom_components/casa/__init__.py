@@ -103,99 +103,54 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Tear down when the user removes the integration.
+    """Tear down on unload (reload OR removal).
 
-    Only tear down the surface we actually registered — the fallback path
-    means we might have created a panel OR a dashboard on setup, not both.
+    A storage dashboard outlives the config entry — leave it registered so a
+    reload doesn't flap it (and so we don't delete a persisted dashboard on a
+    mere reload; real removal is handled by async_remove_entry). Only the legacy
+    iframe *panel* must be torn down here, or re-registering it on reload raises
+    an "overwriting panel" error.
     """
     surface = hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get("_surface")
 
-    if surface == SURFACE_DASHBOARD:
-        await _remove_dashboard(hass)
-    elif surface == SURFACE_PANEL:
+    if surface == SURFACE_PANEL:
         try:
             frontend.async_remove_panel(hass, PANEL_URL_PATH)
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("No Casa panel to remove: %s", err)
-    else:
-        # Unknown surface — try both, best effort.
-        await _remove_dashboard(hass)
-        try:
-            frontend.async_remove_panel(hass, PANEL_URL_PATH)
-        except Exception:  # noqa: BLE001
-            pass
 
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     _LOGGER.info("Casa integration unloaded (surface=%s)", surface)
     return True
 
 
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Real removal of the integration — delete the dashboard and any panel."""
+    await _remove_dashboard(hass)
+    try:
+        frontend.async_remove_panel(hass, PANEL_URL_PATH)
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.debug("No Casa panel to remove on entry removal: %s", err)
+
+
 # ---------------------------------------------------------------------------
 # Lovelace dashboard registration — the modern path.
 # ---------------------------------------------------------------------------
 
-def _lovelace_members(lovelace_data):
-    """Yield (name, value) pairs of HA's lovelace data container.
-
-    hass.data["lovelace"] is a plain dict on old HA and a ``LovelaceData``
-    object on newer HA — and the object's field names have changed between
-    versions (e.g. HA 2026.7 no longer exposes ``.dashboards_collection`` under
-    that name). Normalise both shapes to a list of members so callers can find
-    the pieces they need by identity rather than a fixed key.
-    """
-    if isinstance(lovelace_data, dict):
-        return list(lovelace_data.items())
-    members = []
-    for name in dir(lovelace_data):
-        if name.startswith("_"):
-            continue
-        try:
-            members.append((name, getattr(lovelace_data, name)))
-        except Exception:  # noqa: BLE001
-            continue
-    return members
-
-
-def _find_dashboards_collection(lovelace_data):
-    """Locate the storage-backed dashboards collection, version-agnostically.
-
-    It's the ``DashboardsCollection`` (a StorageCollection whose items each
-    carry a ``url_path``). Identify it by class name first, then fall back to
-    duck-typing on the collection API + item shape so we don't confuse it with
-    the sibling *resources* collection (which has the same methods but items
-    keyed by ``url``/``type``).
-    """
-    fallback = None
-    for _name, val in _lovelace_members(lovelace_data):
-        if val is None:
-            continue
-        if type(val).__name__ == "DashboardsCollection":
-            return val
-        if hasattr(val, "async_create_item") and hasattr(val, "async_items"):
-            try:
-                items = list(val.async_items())
-            except Exception:  # noqa: BLE001
-                continue
-            if items and "url_path" in items[0]:
-                return val
-            if not items and type(val).__name__ != "ResourceStorageCollection":
-                fallback = fallback or val
-    return fallback
-
-
-def _find_dashboards_map(lovelace_data):
-    """Locate the url_path -> LovelaceConfig map, version-agnostically.
-
-    It's the dict whose values are LovelaceConfig objects (they expose
-    ``async_save``), as opposed to the ``yaml_dashboards`` dict of plain config
-    dicts. Returns {} if not found.
-    """
-    for _name, val in _lovelace_members(lovelace_data):
-        if isinstance(val, dict) and val:
-            sample = next(iter(val.values()))
-            if not isinstance(sample, dict) and hasattr(sample, "async_save"):
-                return val
-    return {}
+def _iframe_view_config(title: str, dashboard_url: str) -> dict:
+    """The Lovelace config that renders Casa full-screen via a single iframe view."""
+    return {
+        "views": [
+            {
+                "type": "panel",
+                "path": "casa",
+                "title": title,
+                "cards": [
+                    {"type": "iframe", "url": dashboard_url, "aspect_ratio": "100%"}
+                ],
+            }
+        ]
+    }
 
 
 async def _register_dashboard(
@@ -204,43 +159,60 @@ async def _register_dashboard(
     title: str,
     dashboard_url: str,
 ) -> str | None:
-    """Register Casa as a Lovelace 'webpage' dashboard (iframe view).
+    """Register Casa as a real storage-backed Lovelace dashboard.
 
-    Returns SURFACE_DASHBOARD on success, or None if the Lovelace API isn't
-    reachable and the caller should fall back to the legacy panel path.
+    On HA 2026.7 the live ``DashboardsCollection`` is a local variable in
+    lovelace's ``async_setup`` and is not stored anywhere reachable, so we can't
+    call it directly. Instead we:
+
+      1. persist a dashboard item into the shared ``lovelace_dashboards`` Store
+         via our own ``DashboardsCollection`` instance (so it survives restarts
+         and, from the next boot on, HA loads and registers it itself); and
+      2. mirror HA's own load behaviour for the current session — put a
+         ``LovelaceStorage`` into ``hass.data['lovelace'].dashboards``, seed its
+         iframe config, and register a lovelace-mode sidebar panel — so it shows
+         up (in the sidebar *and* Settings → Dashboards) without a second restart.
+
+    Returns SURFACE_DASHBOARD on success, or None to fall back to the legacy
+    iframe panel path.
     """
     try:
-        # Import lazily so a broken import path degrades gracefully to the panel fallback.
-        from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN  # noqa: PLC0415
-    except ImportError:
-        _LOGGER.debug("Lovelace component unavailable; using panel fallback")
+        # Import lazily so a broken import path degrades gracefully to the fallback.
+        from homeassistant.components.lovelace.dashboard import (  # noqa: PLC0415
+            DashboardsCollection,
+            LovelaceStorage,
+        )
+    except ImportError as err:
+        _LOGGER.debug("Lovelace dashboard API unavailable (%s); using panel fallback", err)
         return None
 
-    lovelace_data = hass.data.get(LOVELACE_DOMAIN)
-    if not lovelace_data:
-        _LOGGER.debug("Lovelace data not initialised; using panel fallback")
-        return None
-
-    dashboards_collection = _find_dashboards_collection(lovelace_data)
-    if not dashboards_collection:
-        _LOGGER.debug("Lovelace dashboards_collection missing; using panel fallback")
+    lovelace_data = hass.data.get("lovelace")
+    dashboards_map = getattr(lovelace_data, "dashboards", None)
+    if dashboards_map is None:
+        _LOGGER.debug("Lovelace data/dashboards not available; using panel fallback")
         return None
 
     try:
-        # Check if a dashboard with our url_path already exists (e.g. from a
-        # previous install or a manual Webpage dashboard the user created).
-        existing = None
-        for item in dashboards_collection.async_items():
-            if item.get("url_path") == PANEL_URL_PATH:
-                existing = item
-                break
+        # If HA already loaded our dashboard from the store at boot, we're done —
+        # it's fully registered (sidebar + Settings list) and owns the panel.
+        if PANEL_URL_PATH in dashboards_map:
+            _LOGGER.debug("Casa dashboard already registered from storage; reusing")
+            return SURFACE_DASHBOARD
 
-        if existing is None:
-            # NOTE: do not pass "mode" here — the DashboardsCollection create
-            # schema uses PREVENT_EXTRA and only accepts url_path/title/icon/
-            # show_in_sidebar/require_admin. Storage mode is implied. The
-            # url_path MUST contain a hyphen (url_slug validator) or this raises.
-            await dashboards_collection.async_create_item(
+        # Persist to (or find in) the shared lovelace_dashboards store. Our own
+        # collection instance shares the same Store, so async_load() sees the
+        # user's existing dashboards and we save the full set — nothing is lost.
+        collection = DashboardsCollection(hass)
+        await collection.async_load()
+        item = next(
+            (i for i in collection.async_items() if i.get("url_path") == PANEL_URL_PATH),
+            None,
+        )
+        if item is None:
+            # NOTE: no "mode" key — the create schema is PREVENT_EXTRA and accepts
+            # only url_path/title/icon/show_in_sidebar/require_admin. url_path MUST
+            # contain a hyphen (url_slug validator) or this raises.
+            item = await collection.async_create_item(
                 {
                     "url_path": PANEL_URL_PATH,
                     "title": title,
@@ -249,67 +221,65 @@ async def _register_dashboard(
                     "require_admin": False,
                 }
             )
-            _LOGGER.info("Casa Lovelace dashboard created at /%s", PANEL_URL_PATH)
-        else:
-            _LOGGER.debug("Casa dashboard entry already exists — reusing")
+            _LOGGER.info("Casa Lovelace dashboard persisted at /%s", PANEL_URL_PATH)
 
-        # Populate the dashboard config with a single iframe view so it renders
-        # our HTML full-screen. Safe to overwrite even if it existed — we're
-        # the integration that owns this url_path.
-        dashboards = _find_dashboards_map(lovelace_data)
-        dashboard = dashboards.get(PANEL_URL_PATH)
-        if dashboard is not None:
-            iframe_config = {
-                "views": [
-                    {
-                        "type": "panel",
-                        "path": "casa",
-                        "title": title,
-                        "cards": [
-                            {
-                                "type": "iframe",
-                                "url": dashboard_url,
-                                "aspect_ratio": "100%",
-                            }
-                        ],
-                    }
-                ]
-            }
-            try:
-                await dashboard.async_save(iframe_config)
-                _LOGGER.debug("Casa dashboard config populated with iframe view")
-            except Exception as err:  # noqa: BLE001
-                _LOGGER.warning(
-                    "Casa dashboard entry exists but config couldn't be saved: %s. "
-                    "Open the dashboard once in HA to seed it manually.", err,
-                )
+        # Mirror HA's storage_dashboard_changed(ADDED) handler for this session.
+        storage_dashboard = LovelaceStorage(hass, item)
+        try:
+            await storage_dashboard.async_save(_iframe_view_config(title, dashboard_url))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("Casa dashboard config seed skipped (%s); open it once to seed", err)
+        dashboards_map[PANEL_URL_PATH] = storage_dashboard
 
+        # Register the sidebar/panel entry exactly like lovelace's _register_panel
+        # does for storage dashboards (component "lovelace", mode storage).
+        frontend.async_register_built_in_panel(
+            hass,
+            component_name="lovelace",
+            frontend_url_path=PANEL_URL_PATH,
+            sidebar_title=item.get("title", title),
+            sidebar_icon=item.get("icon", DASHBOARD_ICON),
+            require_admin=item.get("require_admin", False),
+            config={"mode": "storage"},
+            update=False,
+        )
+        _LOGGER.info("Casa registered as Lovelace dashboard at /%s", PANEL_URL_PATH)
         return SURFACE_DASHBOARD
     except Exception as err:  # noqa: BLE001
-        _LOGGER.warning("Could not register Casa as a Lovelace dashboard: %s; falling back to panel", err)
+        _LOGGER.warning(
+            "Could not register Casa as a Lovelace dashboard: %s; falling back to panel", err
+        )
         return None
 
 
 async def _remove_dashboard(hass: HomeAssistant) -> None:
-    """Remove the Casa Lovelace dashboard entry on integration unload."""
+    """Delete Casa's storage dashboard and its live registration.
+
+    Called only on real integration removal (async_remove_entry), not on a
+    reload — a reload should leave the dashboard in place. Removes the live
+    sidebar entry + dashboards-map entry for this session and deletes the item
+    from the shared store so it isn't re-loaded on the next boot.
+    """
+    dashboards_map = getattr(hass.data.get("lovelace"), "dashboards", None)
+    if isinstance(dashboards_map, dict):
+        dashboards_map.pop(PANEL_URL_PATH, None)
+
     try:
-        from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN  # noqa: PLC0415
+        from homeassistant.components.lovelace.dashboard import (  # noqa: PLC0415
+            DashboardsCollection,
+        )
     except ImportError:
         return
-    lovelace_data = hass.data.get(LOVELACE_DOMAIN)
-    if not lovelace_data:
-        return
-    dashboards_collection = _find_dashboards_collection(lovelace_data)
-    if not dashboards_collection:
-        return
     try:
-        for item in list(dashboards_collection.async_items()):
+        collection = DashboardsCollection(hass)
+        await collection.async_load()
+        for item in list(collection.async_items()):
             if item.get("url_path") == PANEL_URL_PATH:
-                await dashboards_collection.async_delete_item(item["id"])
-                _LOGGER.info("Casa Lovelace dashboard removed")
+                await collection.async_delete_item(item["id"])
+                _LOGGER.info("Casa Lovelace dashboard removed from storage")
                 break
     except Exception as err:  # noqa: BLE001
-        _LOGGER.debug("Could not remove Casa dashboard (already gone?): %s", err)
+        _LOGGER.debug("Could not remove Casa dashboard from storage (already gone?): %s", err)
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:

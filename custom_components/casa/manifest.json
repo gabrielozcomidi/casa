@@ -3,11 +3,11 @@
   "name": "Casa",
   "codeowners": ["@gabrielozcomidi"],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "websocket_api"],
+  "dependencies": ["frontend", "http", "websocket_api", "lovelace"],
   "documentation": "https://github.com/gabrielozcomidi/casa",
   "integration_type": "service",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/gabrielozcomidi/casa/issues",
   "requirements": [],
-  "version": "1.0.4"
+  "version": "1.0.5"
 }
