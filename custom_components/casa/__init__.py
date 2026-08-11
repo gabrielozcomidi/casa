@@ -134,16 +134,68 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 # Lovelace dashboard registration — the modern path.
 # ---------------------------------------------------------------------------
 
-def _lovelace_get(lovelace_data, key):
-    """Read a field from HA's lovelace data across versions.
+def _lovelace_members(lovelace_data):
+    """Yield (name, value) pairs of HA's lovelace data container.
 
-    On modern HA (2024.11+) hass.data["lovelace"] is a ``LovelaceData``
-    dataclass accessed via attributes; on older versions it's a plain dict.
-    Return None if the field is absent under either shape.
+    hass.data["lovelace"] is a plain dict on old HA and a ``LovelaceData``
+    object on newer HA — and the object's field names have changed between
+    versions (e.g. HA 2026.7 no longer exposes ``.dashboards_collection`` under
+    that name). Normalise both shapes to a list of members so callers can find
+    the pieces they need by identity rather than a fixed key.
     """
     if isinstance(lovelace_data, dict):
-        return lovelace_data.get(key)
-    return getattr(lovelace_data, key, None)
+        return list(lovelace_data.items())
+    members = []
+    for name in dir(lovelace_data):
+        if name.startswith("_"):
+            continue
+        try:
+            members.append((name, getattr(lovelace_data, name)))
+        except Exception:  # noqa: BLE001
+            continue
+    return members
+
+
+def _find_dashboards_collection(lovelace_data):
+    """Locate the storage-backed dashboards collection, version-agnostically.
+
+    It's the ``DashboardsCollection`` (a StorageCollection whose items each
+    carry a ``url_path``). Identify it by class name first, then fall back to
+    duck-typing on the collection API + item shape so we don't confuse it with
+    the sibling *resources* collection (which has the same methods but items
+    keyed by ``url``/``type``).
+    """
+    fallback = None
+    for _name, val in _lovelace_members(lovelace_data):
+        if val is None:
+            continue
+        if type(val).__name__ == "DashboardsCollection":
+            return val
+        if hasattr(val, "async_create_item") and hasattr(val, "async_items"):
+            try:
+                items = list(val.async_items())
+            except Exception:  # noqa: BLE001
+                continue
+            if items and "url_path" in items[0]:
+                return val
+            if not items and type(val).__name__ != "ResourceStorageCollection":
+                fallback = fallback or val
+    return fallback
+
+
+def _find_dashboards_map(lovelace_data):
+    """Locate the url_path -> LovelaceConfig map, version-agnostically.
+
+    It's the dict whose values are LovelaceConfig objects (they expose
+    ``async_save``), as opposed to the ``yaml_dashboards`` dict of plain config
+    dicts. Returns {} if not found.
+    """
+    for _name, val in _lovelace_members(lovelace_data):
+        if isinstance(val, dict) and val:
+            sample = next(iter(val.values()))
+            if not isinstance(sample, dict) and hasattr(sample, "async_save"):
+                return val
+    return {}
 
 
 async def _register_dashboard(
@@ -169,7 +221,7 @@ async def _register_dashboard(
         _LOGGER.debug("Lovelace data not initialised; using panel fallback")
         return None
 
-    dashboards_collection = _lovelace_get(lovelace_data, "dashboards_collection")
+    dashboards_collection = _find_dashboards_collection(lovelace_data)
     if not dashboards_collection:
         _LOGGER.debug("Lovelace dashboards_collection missing; using panel fallback")
         return None
@@ -204,7 +256,7 @@ async def _register_dashboard(
         # Populate the dashboard config with a single iframe view so it renders
         # our HTML full-screen. Safe to overwrite even if it existed — we're
         # the integration that owns this url_path.
-        dashboards = _lovelace_get(lovelace_data, "dashboards") or {}
+        dashboards = _find_dashboards_map(lovelace_data)
         dashboard = dashboards.get(PANEL_URL_PATH)
         if dashboard is not None:
             iframe_config = {
@@ -247,7 +299,7 @@ async def _remove_dashboard(hass: HomeAssistant) -> None:
     lovelace_data = hass.data.get(LOVELACE_DOMAIN)
     if not lovelace_data:
         return
-    dashboards_collection = _lovelace_get(lovelace_data, "dashboards_collection")
+    dashboards_collection = _find_dashboards_collection(lovelace_data)
     if not dashboards_collection:
         return
     try:
