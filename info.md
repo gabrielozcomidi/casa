@@ -17,4 +17,5 @@ A **tablet-first, animation-rich** custom dashboard for Home Assistant. Drag a m
 - 🌡️ **Climate** — big draggable temperature dial, mode chips, indoor + outdoor air-quality, per-AC feature switches
 - 🔌 **Utilities** — appliance state + progress + options
 - 📶 **Network** — UniFi gateway, devices, PoE port power-cycle, featured clients
+- 🖨️ **Printer** — Moonraker/Klipper 3D printer control + print alerts
 - 🧊 **Now Playing** — big frosted-glass card, blurred app-logo backgrounds (Netflix red, Spotify green…)

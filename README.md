@@ -43,6 +43,7 @@ Details in [INSTALL.md](INSTALL.md).
 - 🌡️ **Climate** — room chips → focused control view with a circular target-temperature dial in the same graphic language as the volume slider, HVAC mode chips filtered per unit, fan speed, side-drawer with Swing/Quiet/Sleep/Turbo/Health toggles, per-room PM2.5 chip, outdoor AQI + PM10 in the weather panel.
 - 🔌 **Utilities** — dishwasher + laundry (add anything with sensor mappings) with progress pill, status badge, and expand-down options drawer.
 - 📶 **Network** — internet kill switch, Gateway with live CPU/MEM rings + RX/TX + uptime, UniFi devices, PoE port power-cycle chips, featured clients grid.
+- 🖨️ **Printer** — Moonraker/Klipper 3D printer: live job ring + thumbnail + webcam, nozzle/bed heat control with presets, fan & speed sliders, homing/jog pad, hold-to-confirm emergency stop, and in-dashboard alerts when a print finishes, pauses or errors
 - ⚙ **Settings** — a full backend with a left sidebar nav, entity picker modals, drag-order lists, PIN gate. Every field in every board is editable from here.
 - ☁ **HA-backed sync** — optional. Config JSON stored via HA's native `frontend.user_data`, roams across every device you sign into your HA user with.
 
@@ -57,6 +58,7 @@ Details in [INSTALL.md](INSTALL.md).
   - [Music Assistant](https://music-assistant.io/) — drag-to-speaker
   - [Sonos](https://www.home-assistant.io/integrations/sonos/) — audio-input-format badge on the Media board
   - [UniFi](https://www.home-assistant.io/integrations/unifi/) — powers the Network board
+  - [Moonraker](https://www.home-assistant.io/integrations/moonraker/) — powers the Printer board
   - [WLED](https://www.home-assistant.io/integrations/wled/) — party mode + colour effects
 
 ---

@@ -1083,6 +1083,122 @@
   /* Small dropdown for action editor */
   .ed-select{ padding:9px 12px; border-radius:10px; background:rgba(0,0,0,.28); border:1px solid var(--brd); color:#fff; font-size:13px; font-family:inherit; outline:none; cursor:pointer; }
   .ed-select:focus{ border-color:var(--accent); }
+
+  /* ----------------------------------------------------------------------- *
+   * Printer board (Moonraker / Klipper)
+   * ----------------------------------------------------------------------- */
+  .pr-board{ flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:16px; padding:2px 2px 12px; scrollbar-width:none; }
+  .pr-board::-webkit-scrollbar{ display:none; }
+  .pr-board > *{ flex:0 0 auto; }
+  .pr-row{ display:grid; gap:14px; }
+  .pr-hero{ grid-template-columns:minmax(340px,1.2fr) minmax(300px,1fr); }
+  .pr-temps{ grid-template-columns:1fr 1fr; }
+  .pr-ctl{ grid-template-columns:minmax(260px,1fr) minmax(300px,1.15fr) minmax(260px,1fr); }
+  @media (max-width:1100px){ .pr-ctl{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:820px){ .pr-hero,.pr-temps,.pr-ctl{ grid-template-columns:1fr; } }
+  .pr-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .pr-title{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .pr-ico{ width:46px; height:46px; border-radius:14px; background:rgba(255,255,255,.06); border:1px solid var(--brd); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .pr-ico svg{ width:24px; height:24px; }
+  .pr-name{ font-size:17px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pr-sub{ font-size:11px; font-weight:600; color:var(--faint); text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pr-badge{ font-size:11px; font-weight:700; letter-spacing:.3px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.05); border:1px solid var(--brd); white-space:nowrap; transition:color .3s, border-color .3s; }
+  .pr-msg{ font-size:12px; color:#ffb74d; padding:8px 12px; border-radius:12px; background:rgba(255,183,77,.08); border:1px solid rgba(255,183,77,.3); }
+
+  /* job card */
+  .pr-job-body{ display:flex; align-items:center; gap:18px; }
+  .pr-thumb{ position:relative; width:118px; height:118px; border-radius:var(--r-md); overflow:hidden; flex:0 0 auto; border:1px solid var(--brd);
+             background:linear-gradient(135deg, rgba(255,138,76,.25), rgba(255,79,139,.18)); display:flex; align-items:center; justify-content:center; color:var(--faint); box-shadow:0 10px 26px rgba(0,0,0,.45); }
+  .pr-thumb img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .4s; }
+  .pr-thumb img.ok{ opacity:1; }
+  .pr-thumb svg{ width:40px; height:40px; }
+  .pr-ring{ position:relative; width:150px; height:150px; flex:0 0 auto; }
+  .pr-ring.sm{ width:132px; height:132px; }
+  .pr-ring svg{ width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
+  .pr-ring .rb{ stroke:rgba(255,255,255,.10); stroke-width:9; fill:none; }
+  .pr-ring .rf{ stroke-width:9; fill:none; stroke-linecap:round; transition:stroke-dashoffset .6s var(--ease), stroke .4s; filter:drop-shadow(0 0 8px currentColor); }
+  .pr-ring .rt{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+  .pr-ring .v{ font-size:30px; font-weight:750; font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
+  .pr-ring.sm .v{ font-size:27px; }
+  .pr-ring .k{ font-size:10px; font-weight:650; color:var(--faint); text-transform:uppercase; letter-spacing:.5px; }
+  .pr-ring .s{ font-size:11px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .pr-chips{ display:flex; flex-wrap:wrap; gap:9px; }
+  .pr-chips .util-chip{ min-width:92px; flex:1 1 92px; }
+  .pr-actions{ display:flex; gap:10px; }
+  .pr-btn{ flex:1; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 14px; border-radius:16px; font-size:14px; font-weight:650; cursor:pointer; user-select:none;
+           background:rgba(255,255,255,.07); border:1px solid var(--brd); transition:transform .3s var(--spring), background .25s, border-color .25s, opacity .25s, color .25s; }
+  .pr-btn svg{ width:18px; height:18px; }
+  .pr-btn:active{ transform:scale(.93); } .pr-btn:hover{ background:rgba(255,255,255,.11); border-color:var(--brd-strong); }
+  .pr-btn.dis{ opacity:.35; pointer-events:none; }
+  .pr-btn.go{ background:linear-gradient(135deg,#ffb74d,#ff6b9d); border-color:transparent; box-shadow:0 8px 24px color-mix(in srgb,#ff6b9d 35%, transparent); }
+  .pr-btn.warn{ color:#ff5e7e; border-color:color-mix(in srgb,#ff5e7e 40%, var(--brd)); }
+  .pr-btn.armed{ background:linear-gradient(135deg,#ff5e7e,#ff3b30); color:#fff; border-color:transparent; box-shadow:0 0 24px color-mix(in srgb,#ff5e7e 50%, transparent); animation:prPulse .8s ease-in-out infinite alternate; }
+  @keyframes prPulse{ from{ transform:scale(1);} to{ transform:scale(1.03);} }
+
+  /* camera */
+  .pr-cam{ padding:0; min-height:260px; }
+  .pr-cam-img{ position:absolute !important; inset:0; width:100%; height:100%; object-fit:cover; background:#05060c; }
+  .pr-cam.off .pr-cam-img{ opacity:0; }
+  .pr-cam-off{ position:absolute !important; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--faint); font-size:13px; font-weight:600; }
+  .pr-cam.off .pr-cam-off{ display:flex; }
+  .pr-cam-off svg{ width:38px; height:38px; }
+  .pr-cam-bar{ position:absolute !important; left:14px; right:14px; top:14px; display:flex; justify-content:space-between; align-items:center; pointer-events:none; }
+  .pr-live{ display:inline-flex; align-items:center; gap:7px; font-size:11px; font-weight:700; letter-spacing:.5px; padding:6px 12px; border-radius:999px; background:rgba(0,0,0,.45); border:1px solid var(--brd); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+  .pr-live i{ width:8px; height:8px; border-radius:50%; background:#ff5e7e; box-shadow:0 0 10px #ff5e7e; animation:prBlink 1.4s ease-in-out infinite; }
+  .pr-cam.off .pr-live i{ background:#777; box-shadow:none; animation:none; }
+  @keyframes prBlink{ 50%{ opacity:.35; } }
+  .pr-cam{ cursor:zoom-in; transition:transform .45s var(--spring); }
+  .pr-cam.zoom{ position:fixed; inset:14px; z-index:80; cursor:zoom-out; min-height:0; box-shadow:0 30px 90px rgba(0,0,0,.8); }
+
+  /* temperatures */
+  .pr-temp-body{ display:flex; align-items:center; gap:18px; }
+  .pr-temp-side{ flex:1; display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .pr-presets{ display:flex; gap:9px; flex-wrap:wrap; align-items:center; }
+  .pr-preset{ display:flex; flex-direction:column; gap:1px; padding:9px 16px; border-radius:16px; background:rgba(255,255,255,.06); border:1px solid var(--brd); cursor:pointer; user-select:none; transition:transform .3s var(--spring), background .25s, border-color .25s; }
+  .pr-preset:active{ transform:scale(.92); } .pr-preset:hover{ background:rgba(255,255,255,.1); border-color:var(--brd-strong); }
+  .pr-preset .a{ font-size:14px; font-weight:700; } .pr-preset .b{ font-size:10.5px; color:var(--faint); font-weight:600; font-variant-numeric:tabular-nums; }
+  .pr-preset.cool .a{ color:var(--sky); }
+  .pr-lbl{ font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--faint); }
+
+  /* control cards */
+  .pr-card-h{ display:flex; align-items:center; gap:10px; font-size:14px; font-weight:650; }
+  .pr-card-h svg{ width:18px; height:18px; color:var(--accent); }
+  .pr-sl{ display:flex; flex-direction:column; gap:7px; }
+  .pr-sl-top{ display:flex; justify-content:space-between; font-size:12px; font-weight:600; color:var(--muted); }
+  .pr-grid4{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .pr-mini{ display:flex; align-items:center; justify-content:center; padding:11px 6px; border-radius:14px; font-size:12px; font-weight:700; background:rgba(255,255,255,.06); border:1px solid var(--brd); cursor:pointer; user-select:none; transition:transform .3s var(--spring), background .25s, opacity .25s, border-color .25s; }
+  .pr-mini:active{ transform:scale(.9); } .pr-mini:hover{ background:rgba(255,255,255,.1); }
+  .pr-mini.on{ background:linear-gradient(135deg,var(--accent),var(--accent-2)); border-color:transparent; }
+  .pr-mini svg{ width:16px; height:16px; }
+  .pr-jog{ display:grid; grid-template-columns:repeat(5,1fr); gap:8px; align-items:center; }
+  .pr-jog .pr-mini{ padding:14px 4px; flex-direction:column; gap:2px; font-size:11px; }
+  .pr-jog .gap{ visibility:hidden; }
+  .pr-jog.dis, .pr-grid4.dis{ opacity:.4; pointer-events:none; }
+  .pr-pos{ display:flex; gap:8px; }
+  .pr-pos .util-chip{ flex:1; }
+  .pr-statgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:9px; }
+
+  /* hold-to-confirm */
+  .pr-hold{ position:relative; overflow:hidden; border-radius:16px; border:1px solid color-mix(in srgb,#ff5e7e 45%, var(--brd)); background:rgba(255,94,126,.08); cursor:pointer; user-select:none; touch-action:none; }
+  .pr-hold-fill{ position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,#ff5e7e,#ff3b30); }
+  .pr-hold-in{ position:relative; display:flex; align-items:center; justify-content:center; gap:9px; padding:14px; font-size:13px; font-weight:700; color:#ff8a9d; }
+  .pr-hold.holding .pr-hold-in{ color:#fff; }
+
+  /* printer alerts (in-dashboard, no automations) */
+  .pr-alerts{ position:fixed; top:calc(84px + var(--safe-t)); left:50%; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; gap:10px; width:min(460px, calc(100vw - 28px)); pointer-events:none; }
+  .pr-alert{ pointer-events:auto; display:flex; align-items:center; gap:13px; padding:13px 14px; border-radius:22px; cursor:pointer;
+             background:rgba(18,20,38,.92); border:1px solid color-mix(in srgb, var(--ac) 55%, var(--brd)); box-shadow:0 18px 50px rgba(0,0,0,.6), 0 0 34px color-mix(in srgb, var(--ac) 30%, transparent);
+             -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); animation:prAlertIn .6s var(--spring); transition:opacity .3s, transform .4s var(--ease); }
+  .pr-alert.out{ opacity:0; transform:translateY(-14px) scale(.96); }
+  .pr-alert .ai{ width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; color:var(--ac); background:color-mix(in srgb, var(--ac) 16%, transparent); border:1px solid color-mix(in srgb, var(--ac) 40%, transparent); }
+  .pr-alert .ai svg{ width:23px; height:23px; }
+  .pr-alert .at{ flex:1; min-width:0; } .pr-alert .t{ font-size:15px; font-weight:700; } .pr-alert .s{ font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pr-alert .ax{ width:32px; height:32px; border-radius:50%; background:rgba(255,255,255,.08); display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .pr-alert .ax svg{ width:15px; height:15px; }
+  @keyframes prAlertIn{ from{ opacity:0; transform:translateY(-22px) scale(.92); } to{ opacity:1; transform:none; } }
+  .pr-set-presets{ display:flex; flex-direction:column; gap:8px; }
+  .pr-set-presets .r{ display:flex; gap:8px; align-items:center; } .pr-set-presets input{ min-width:0; }
+  .pr-set-presets input[type=number]{ width:84px; }
 </style>
 </head>
 <body>
@@ -1289,6 +1405,13 @@ const CONFIG = {
         cycles:"sensor.laundry_washing_machine_cycle_count",
         options:[ {sw:"switch.laundry_machine_child_lock",label:"Child lock"} ] },
     ],
+  },
+  // Printer board — Moonraker/Klipper. Leave prefix empty to auto-discover it
+  // (e.g. "office_klipper_ender_3_s1" → sensor.office_klipper_ender_3_s1_progress).
+  printer: {
+    name: "Ender 3 S1", prefix: "",
+    alerts: { done:true, paused:true, error:true },
+    presets: [ {name:"PLA",nozzle:205,bed:60}, {name:"PETG",nozzle:235,bed:80}, {name:"ABS",nozzle:250,bed:100}, {name:"TPU",nozzle:225,bed:50}, {name:"Cool down",nozzle:0,bed:0} ],
   },
   // Network board — UniFi gear, internet kill switch, PoE ports, clients.
   network: {
@@ -1545,6 +1668,7 @@ const ICONS = {
   tablet:'<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><line x1="12" x2="12.01" y1="18" y2="18"/>',
   laptop:'<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
   monitor:'<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
+  arrowright:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>',
   arrowdown:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   arrowup:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
@@ -1607,6 +1731,10 @@ function makeStore(){
 /* DEMO: simulate the effect of common service calls locally */
 function demoCall(store,domain,service,data,target){
   const id=target.entity_id||data.entity_id;
+  if(domain==="number" && service==="set_value"){ store.setLocal(id,{state:String(data.value)}); return Promise.resolve(); }
+  if(domain==="button" && service==="press" && /_(pause|resume|cancel)_print$/.test(id||"")){
+    const ps=id.replace(/^button\./,"sensor.").replace(/_(pause|resume|cancel)_print$/,"_current_print_state");
+    store.setLocal(ps,{state:{pause:"paused",resume:"printing",cancel:"cancelled"}[id.match(/_(pause|resume|cancel)_print$/)[1]]}); return Promise.resolve(); }
   if(domain==="light"){
     const cur=store.get(id);
     if(service==="toggle") store.setLocal(id,{state:cur.state==="on"?"off":"on"});
@@ -1770,6 +1898,7 @@ const BOARDS=[
   {id:"climate",  icon:"thermometer", label:"Climate",  accent:["#56b6ff","#38e1d6"], render:renderClimate},
   {id:"utility",  icon:"plug",        label:"Utilities",accent:["#9be15d","#38e1d6"], render:renderUtilities},
   {id:"network",  icon:"wifi",        label:"Network",  accent:["#5b6bff","#56b6ff"], render:renderNetwork},
+  {id:"printer",  icon:"printer",     label:"Printer",  accent:["#ff8a4c","#ff4f8b"], render:renderPrinter, when:()=>!!printerPrefix()},
   {id:"settings", icon:"cog",         label:"Settings", accent:["#7c5cff","#38e1d6"], render:renderSettings, hidden:true},
 ];
 let current="home";
@@ -1793,7 +1922,7 @@ function show(id){
 
 function renderDock(){
   const dock=$("#dock"); dock.innerHTML="";
-  BOARDS.filter(b=>!b.hidden).forEach(b=>{
+  BOARDS.filter(b=>!b.hidden && (!b.when||b.when())).forEach(b=>{
     const n=el("div",{class:"nav"+(b.id===current?" active":""), onclick:()=>{ if(b.id!==current) show(b.id); }},
       el("span",{class:"ni"},icon(b.icon,22)), el("span",{class:"nl"},b.label));
     press(n); dock.append(n);
@@ -3116,6 +3245,323 @@ function networkDeviceCard(d){
   return card;
 }
 
+/* ---- PRINTER BOARD (Moonraker / Klipper) -------------------------------- *
+ * Entities are derived from one prefix, e.g. "office_klipper_ender_3_s1" →
+ * sensor.office_klipper_ender_3_s1_progress. Leave CONFIG.printer.prefix empty
+ * to auto-discover it from the registry. Motion uses moonraker.send_gcode, which
+ * needs a device_id — resolved once through the entity registry. */
+const PR_SUFFIX="_current_print_state";
+function printerPrefix(){
+  const P=CONFIG.printer||{}; if(P.prefix) return P.prefix;
+  const k=Object.keys(STORE.all).find(id=>id.startsWith("sensor.") && id.endsWith(PR_SUFFIX) && STORE.all[id.slice(0,-PR_SUFFIX.length)+"_printer_state"]!==undefined);
+  return k ? k.slice(7,-PR_SUFFIX.length) : "";
+}
+const PR_STATES={ printing:{label:"Printing",color:"#ff9f45"}, paused:{label:"Paused",color:"#ffd60a"}, complete:{label:"Complete",color:"#9be15d"},
+  cancelled:{label:"Cancelled",color:"#ff5e7e"}, error:{label:"Error",color:"#ff5e7e"}, standby:{label:"Idle",color:"#56b6ff"} };
+
+function prRing(cls){
+  const R=52, C=2*Math.PI*R, w=el("div",{class:"pr-ring "+(cls||"")});
+  w.innerHTML=`<svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="${R}"/><circle class="rf" cx="60" cy="60" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div class="rt"><div class="v">--</div><div class="k"></div><div class="s"></div></div>`;
+  const fg=w.querySelector(".rf"), v=w.querySelector(".v"), k=w.querySelector(".k"), s=w.querySelector(".s");
+  return { node:w, set(p,big,key,sub,color){ fg.style.strokeDashoffset=C*(1-Math.max(0,Math.min(1,p||0))); fg.style.stroke=color; fg.style.color=color; v.textContent=big; k.textContent=key||""; s.textContent=sub||""; } };
+}
+
+/* Draggable value pill (same look as Casa's brightness pill). Commits on release. */
+function prPill(iconName,id,{min,max,color,unit,label}){
+  const fill=el("div",{class:"bp-fill"}), lab=el("div",{class:"bp-label"},"—");
+  const bar=el("div",{class:"bp"}, fill, el("div",{class:"bp-ico"}, icon(iconName,17)), lab);
+  const a=STORE.get(id).attributes; min=a.min!=null?a.min:min; max=a.max!=null?a.max:max;
+  const paint=(v)=>{ fill.style.width=Math.max(0,Math.min(100,(v-min)/(max-min)*100))+"%"; fill.style.background=`linear-gradient(90deg,${color},${color})`; lab.textContent=(label?label+" · ":"")+Math.round(v)+unit; };
+  let drag=false,last=0;
+  const val=(x)=>{ const r=bar.getBoundingClientRect(); return Math.round(min+Math.max(0,Math.min(1,(x-r.left)/r.width))*(max-min)); };
+  const send=(v)=>STORE.call("number","set_value",{value:v},{entity_id:id});
+  bar.addEventListener("pointerdown",e=>{ e.stopPropagation(); drag=true; try{bar.setPointerCapture(e.pointerId);}catch(_){} FX.tick(); paint(val(e.clientX)); });
+  bar.addEventListener("pointermove",e=>{ if(drag) paint(val(e.clientX)); });
+  const end=e=>{ if(!drag) return; drag=false; const v=val(e.clientX); paint(v); send(v); FX.pop(); };
+  bar.addEventListener("pointerup",end); bar.addEventListener("pointercancel",()=>{ drag=false; upd(); });
+  const upd=()=>{ if(drag) return; const n=parseFloat(STORE.get(id).state); if(!isNaN(n)) paint(n); else lab.textContent="—"; };
+  return { node:bar, upd };
+}
+
+function prHoldBtn(label,iconName,ms,onDone){
+  const fill=el("div",{class:"pr-hold-fill"}), b=el("div",{class:"pr-hold"}, fill, el("div",{class:"pr-hold-in"}, icon(iconName,18), el("span",{},label)));
+  let t=null;
+  const reset=()=>{ clearTimeout(t); t=null; b.classList.remove("holding"); fill.style.transition="width .25s var(--ease)"; fill.style.width="0%"; };
+  b.addEventListener("pointerdown",()=>{ b.classList.add("holding"); fill.style.transition=`width ${ms}ms linear`; fill.style.width="100%"; FX.tick();
+    t=setTimeout(()=>{ t=null; reset(); onDone(); },ms); });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>{ if(t) reset(); }));
+  return b;
+}
+
+function renderPrinter(){
+  const P=CONFIG.printer||{}, px=printerPrefix();
+  const I=(d,s)=>`${d}.${px}_${s}`;
+  const has=(id)=>STORE.all[id]!==undefined;
+  const st=(id)=>STORE.get(id).state;
+  const bad=(v)=>v==null||v===""||/^(unknown|unavailable)$/i.test(v);
+  const num=(id)=>{ const n=parseFloat(st(id)); return isNaN(n)?null:n; };
+  const fmtMin=(m)=>{ if(m==null||isNaN(m)) return "—"; m=Math.max(0,Math.round(m)); const h=Math.floor(m/60); return h?`${h}h ${m%60}m`:`${m}m`; };
+  const withUnit=(id)=>{ const v=st(id); if(bad(v)) return "—"; const n=Number(v); const u=STORE.get(id).attributes.unit_of_measurement||""; return (isNaN(n)?v:(Math.round(n*10)/10))+(u&&!isNaN(n)?" "+u:""); };
+  const subs=[]; const watch=(ids,fn)=>{ ids.forEach(id=>{ if(has(id)) subs.push(STORE.sub(id,fn)); }); fn(); };
+  const pstate=()=>st(I("sensor","current_print_state"));
+  const busy=()=>/^(printing|paused)$/.test(pstate());
+  const pressBtn=(suffix,msg)=>{ const id=I("button",suffix); if(!has(id)){ toast("Not available"); return; } STORE.call("button","press",{},{entity_id:id}); FX.pop(); if(msg) toast(msg); };
+
+  /* G-code via moonraker.send_gcode (needs the printer's device_id) */
+  let devId=null;
+  const gcode=async(lines)=>{
+    if(!devId){ try{ const r=await STORE.command({type:"config/entity_registry/get",entity_id:I("sensor","printer_state")}); devId=r&&r.device_id; }catch(e){} }
+    if(!devId){ toast("Demo mode — G-code not sent"); return false; }
+    [].concat(lines).forEach(g=>STORE.call("moonraker","send_gcode",{device_id:devId,gcode:g})); return true;
+  };
+
+  const outer=el("div",{class:"board"}), wrap=el("div",{class:"pr-board"}); outer.append(wrap);
+  if(!px){ wrap.append(el("div",{class:"nw-card"}, el("div",{class:"pr-name"},"No Moonraker printer found"), el("div",{class:"pr-sub"},"Add the Moonraker integration in HA, or set CONFIG.printer.prefix"))); return outer; }
+
+  /* ===== HERO: job + live camera ===== */
+  const hero=el("div",{class:"pr-row pr-hero"});
+
+  const job=el("div",{class:"nw-card glow"});
+  const badge=el("div",{class:"pr-badge"},"—"), fname=el("div",{class:"pr-name"},"—"), fsub=el("div",{class:"pr-sub"},P.name||"3D Printer");
+  job.append(el("div",{class:"pr-head"}, el("div",{class:"pr-title"}, el("div",{class:"pr-ico"}, icon("printer",24)), el("div",{style:"min-width:0"}, fname, fsub)), badge));
+  const msgEl=el("div",{class:"pr-msg",style:"display:none"});
+  job.append(msgEl);
+
+  const thumbImg=el("img",{alt:""}), thumb=el("div",{class:"pr-thumb"}, icon("printer",40), thumbImg);
+  const ring=prRing();
+  job.append(el("div",{class:"pr-job-body"}, thumb, ring.node));
+  const chip=(k)=>{ const v=el("div",{class:"v"},"—"); return { node:el("div",{class:"util-chip"}, el("div",{class:"k"},k), v), set:(t)=>{ v.textContent=t; } }; };
+  const cLayer=chip("Layer"), cLeft=chip("Time left"), cEta=chip("Finishes"), cEl=chip("Elapsed"), cFil=chip("Filament");
+  job.append(el("div",{class:"pr-chips"}, cLayer.node, cLeft.node, cEta.node, cEl.node, cFil.node));
+
+  const pauseIco=el("span",{}), pauseTxt=el("span",{},"Pause");
+  const pauseBtn=el("div",{class:"pr-btn go",onclick:()=>{ if(pstate()==="paused") pressBtn("resume_print","Resuming"); else pressBtn("pause_print","Pausing"); }}, pauseIco, pauseTxt);
+  let armTimer=null;
+  const cancelTxt=el("span",{},"Cancel print");
+  const cancelBtn=el("div",{class:"pr-btn warn",onclick:()=>{
+    if(cancelBtn.classList.contains("armed")){ clearTimeout(armTimer); cancelBtn.classList.remove("armed"); cancelTxt.textContent="Cancel print"; pressBtn("cancel_print","Print cancelled"); return; }
+    cancelBtn.classList.add("armed"); cancelTxt.textContent="Tap again to cancel"; FX.tick();
+    armTimer=setTimeout(()=>{ cancelBtn.classList.remove("armed"); cancelTxt.textContent="Cancel print"; },3000); }}, icon("x",18), cancelTxt);
+  job.append(el("div",{class:"pr-actions"}, pauseBtn, cancelBtn));
+
+  const updJob=()=>{
+    const s=pstate(), m=PR_STATES[s]||{label:cap(s),color:"#56b6ff"}, fn=st(I("sensor","filename"));
+    badge.textContent=m.label; badge.style.color=m.color; badge.style.borderColor=`color-mix(in srgb, ${m.color} 45%, transparent)`;
+    fname.textContent=bad(fn)||fn===""?"No file":fn.replace(/\.gcode$/i,"");
+    const pr=num(I("sensor","progress"))||0;
+    ring.set(pr/100, Math.round(pr)+"%", "Progress", `${pr<10&&pr>0?pr.toFixed(1):Math.round(pr)}% of job`, m.color);
+    const cl=st(I("sensor","current_layer")), tl=st(I("sensor","total_layer"));
+    cLayer.set(bad(cl)?"—":`${Math.round(cl)} / ${bad(tl)?"?":Math.round(tl)}`);
+    const left=num(I("sensor","print_time_left"));
+    cLeft.set(left==null||!busy()?"—":fmtMin(left*60));
+    const eta=st(I("sensor","print_eta")), d=new Date(eta);
+    cEta.set(busy()&&!bad(eta)&&!isNaN(d)?d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—");
+    cEl.set(fmtMin(num(I("sensor","print_duration"))));
+    const fu=num(I("sensor","filament_used")); cFil.set(fu==null?"—":fu.toFixed(1)+" m");
+    const paused=s==="paused";
+    pauseIco.innerHTML=""; pauseIco.append(icon(paused?"play":"pause",18)); pauseTxt.textContent=paused?"Resume":"Pause";
+    pauseBtn.classList.toggle("dis",!busy()); cancelBtn.classList.toggle("dis",!busy());
+    const pm=st(I("sensor","printer_message")), ps=st(I("sensor","printer_state"));
+    const showMsg=!bad(pm)&&pm!==""&&(ps!=="ready"); msgEl.style.display=showMsg?"":"none"; if(showMsg) msgEl.textContent=pm;
+  };
+  watch(["current_print_state","filename","progress","current_layer","total_layer","print_time_left","print_eta","print_duration","filament_used","printer_message","printer_state"].map(x=>I("sensor",x)), updJob);
+
+  /* thumbnail follows the file */
+  let lastThumbKey=null;
+  const updThumb=()=>{ const ep=STORE.get(I("camera","thumbnail")).attributes.entity_picture, key=st(I("sensor","filename"));
+    if(!ep||key===lastThumbKey) return; lastThumbKey=key;
+    thumbImg.classList.remove("ok"); thumbImg.onload=()=>thumbImg.classList.add("ok"); thumbImg.onerror=()=>thumbImg.classList.remove("ok");
+    thumbImg.src=absUrl(ep)+"&_="+encodeURIComponent(key||""); };
+  watch([I("camera","thumbnail"),I("sensor","filename")], updThumb);
+
+  /* live camera */
+  const camId=I("camera","webcam");
+  const cam=el("div",{class:"nw-card pr-cam off"});
+  const camImg=el("img",{class:"pr-cam-img",alt:""});
+  cam.append(camImg, el("div",{class:"pr-cam-off"}, icon("monitor",38), el("span",{},"Camera offline")),
+    el("div",{class:"pr-cam-bar"}, el("div",{class:"pr-live"}, el("i"), "LIVE"), el("div",{class:"pr-live",style:"font-weight:600"}, P.name||"Webcam")));
+  let mode="stream", poll=null;
+  const snap=()=>{ const ep=STORE.get(camId).attributes.entity_picture; if(ep) camImg.src=absUrl(ep)+"&_="+Date.now(); };
+  camImg.onload=()=>cam.classList.remove("off");
+  camImg.onerror=()=>{ if(mode==="stream"){ mode="snap"; snap(); poll=setInterval(snap,1500); } else cam.classList.add("off"); };
+  const tok=STORE.get(camId).attributes.access_token;
+  if(tok) camImg.src=absUrl(`/api/camera_proxy_stream/${camId}?token=${tok}`);
+  cam.addEventListener("click",()=>{ cam.classList.toggle("zoom"); FX.pop(); });
+  hero.append(job, cam); wrap.append(hero);
+
+  /* ===== TEMPERATURES ===== */
+  const temps=el("div",{class:"pr-row pr-temps"});
+  const tempCard=(name,ic,color,cur,tgt,pw,max)=>{
+    const card=el("div",{class:"nw-card glow"}), tb=el("div",{class:"pr-badge"},"—"), r=prRing("sm");
+    card.append(el("div",{class:"pr-head"}, el("div",{class:"pr-title"}, el("div",{class:"pr-ico",style:`color:${color}`}, icon(ic,24)), el("div",{class:"pr-name"},name)), tb));
+    const pill=prPill(ic,tgt,{min:0,max,color,unit:"°C",label:"Target"});
+    const cPow=chip("Heater power"), cTgt=chip("Target");
+    card.append(el("div",{class:"pr-temp-body"}, r.node, el("div",{class:"pr-temp-side"}, el("div",{class:"pr-chips"}, cTgt.node, cPow.node), pill.node)));
+    const upd=()=>{ const c=num(cur), t=num(tgt)||0, mx=STORE.get(tgt).attributes.max||max;
+      r.set(t>0?Math.min(1,(c||0)/t):(c||0)/mx, c==null?"--":Math.round(c)+"°", "Now", t>0?"→ "+Math.round(t)+"°":"Heater off", color);
+      const heating=t>0&&c!=null&&c<t-3, atTemp=t>0&&!heating;
+      tb.textContent=t===0?"Off":(heating?"Heating":"At temp"); tb.style.color=t===0?"var(--muted)":(heating?"#ffb74d":"#9be15d");
+      cTgt.set(t>0?Math.round(t)+"°C":"Off"); const p=num(pw); cPow.set(p==null?"—":Math.round(p)+"%"); pill.upd(); };
+    watch([cur,tgt,pw],upd); return card;
+  };
+  temps.append(tempCard("Nozzle","flame","#ff7a45",I("sensor","extruder_temperature"),I("number","extruder_target"),I("sensor","extruder_power"),350),
+               tempCard("Bed","thermometer","#ffb74d",I("sensor","bed_temperature"),I("number","bed_target"),I("sensor","bed_power"),130));
+  wrap.append(temps);
+
+  /* presets */
+  const presets=el("div",{class:"nw-card"});
+  presets.append(el("div",{class:"pr-card-h"}, icon("sparkles",18), "Heat presets"));
+  const setHeat=(n,b,msg)=>{ STORE.call("number","set_value",{value:n},{entity_id:I("number","extruder_target")}); STORE.call("number","set_value",{value:b},{entity_id:I("number","bed_target")}); FX.on(); toast(msg); };
+  const pr=el("div",{class:"pr-presets"});
+  (P.presets||[]).forEach(p=>{ const c=el("div",{class:"pr-preset"+(p.nozzle===0&&p.bed===0?" cool":""),onclick:()=>setHeat(p.nozzle,p.bed,p.nozzle===0&&p.bed===0?"Heaters off":`${p.name}: ${p.nozzle}° / ${p.bed}°`)},
+    el("div",{class:"a"},p.name), el("div",{class:"b"}, p.nozzle===0&&p.bed===0?"Heaters off":`${p.nozzle}° · ${p.bed}°`)); press(c); pr.append(c); });
+  presets.append(pr); wrap.append(presets);
+
+  /* ===== CONTROLS: speed/fan · motion · system ===== */
+  const ctl=el("div",{class:"pr-row pr-ctl"});
+
+  const tune=el("div",{class:"nw-card glow"});
+  tune.append(el("div",{class:"pr-card-h"}, icon("sliders",18), "Tune"));
+  const fan=prPill("fan",I("number","fan_speed"),{min:0,max:100,color:"#56b6ff",unit:"%",label:"Part fan"});
+  const spd=prPill("zap",I("number","speed_factor"),{min:0,max:200,color:"#ff9f45",unit:"%",label:"Speed"});
+  tune.append(el("div",{class:"pr-sl"}, el("div",{class:"pr-sl-top"},"Part cooling fan"), fan.node),
+              el("div",{class:"pr-sl"}, el("div",{class:"pr-sl-top"},"Print speed factor"), spd.node));
+  const cHot=chip("Hotend fan"), cSp=chip("Live speed"), cFil2=chip("Filament sensor");
+  tune.append(el("div",{class:"pr-chips"}, cHot.node, cSp.node, cFil2.node));
+  const updTune=()=>{ fan.upd(); spd.upd(); cHot.set(withUnit(I("sensor","hotend_fan"))); cSp.set(withUnit(I("sensor","print_speed")));
+    const fs=I("binary_sensor","e0_sensor"); cFil2.set(has(fs)?(st(fs)==="on"?"Loaded":"Empty"):"—"); };
+  watch([I("number","fan_speed"),I("number","speed_factor"),I("sensor","hotend_fan"),I("sensor","print_speed"),I("binary_sensor","e0_sensor")],updTune);
+
+  /* motion */
+  const motion=el("div",{class:"nw-card"});
+  motion.append(el("div",{class:"pr-card-h"}, icon("target",18), "Motion"));
+  const homes=el("div",{class:"pr-grid4"});
+  [["All","home_all_axes"],["X","home_x_axis"],["Y","home_y_axis"],["Z","home_z_axis"]].forEach(([l,s])=>{
+    const b=el("div",{class:"pr-mini",onclick:()=>pressBtn(s,l==="All"?"Homing all axes":"Homing "+l)}, icon("house",14), " "+l); homes.append(b); });
+  motion.append(el("div",{class:"pr-lbl"},"Home"), homes);
+  let step=10; const stepRow=el("div",{class:"pr-grid4"});
+  [0.1,1,10,50].forEach(v=>{ const b=el("div",{class:"pr-mini"+(v===step?" on":""),onclick:()=>{ step=v; [...stepRow.children].forEach(c=>c.classList.toggle("on",c===b)); FX.tick(); }}, v+" mm"); stepRow.append(b); });
+  const move=async(axis,dir)=>{ if(busy()){ toast("Printer is busy"); return; }
+    if(axis==="E"){ const t=num(I("sensor","extruder_temperature")); if(t==null||t<170){ toast("Heat the nozzle first (170°+)"); return; } }
+    const d=dir*step, f=axis==="Z"?600:(axis==="E"?300:6000);
+    if(await gcode(["G91",`G1 ${axis}${d} F${f}`,"G90"])) FX.tick(); };
+  const jb=(lab,axis,dir,ic)=>el("div",{class:"pr-mini",onclick:()=>move(axis,dir)}, ic?icon(ic,16):"", lab);
+  const jog=el("div",{class:"pr-jog"},
+    el("div",{class:"gap"}), jb("Y+","Y",1,"arrowup"), el("div",{class:"gap"}), jb("Z+","Z",1,"arrowup"), jb("E+","E",1,"arrowdown"),
+    jb("X−","X",-1,"arrowleft"), el("div",{class:"pr-mini",onclick:()=>pressBtn("home_all_axes","Homing all axes")}, icon("house",16)), jb("X+","X",1,"arrowright"), el("div",{class:"gap"}), el("div",{class:"gap"}),
+    el("div",{class:"gap"}), jb("Y−","Y",-1,"arrowdown"), el("div",{class:"gap"}), jb("Z−","Z",-1,"arrowdown"), jb("E−","E",-1,"arrowup"));
+  motion.append(el("div",{class:"pr-lbl"},"Step"), stepRow, jog);
+  const posChip=(k)=>chip(k); const px_=posChip("X"), py_=posChip("Y"), pz_=posChip("Z");
+  motion.append(el("div",{class:"pr-pos"}, px_.node, py_.node, pz_.node));
+  const updMove=()=>{ jog.classList.toggle("dis",busy()); homes.classList.toggle("dis",busy());
+    [["x",px_],["y",py_],["z",pz_]].forEach(([a,c])=>{ const n=num(I("sensor","toolhead_position_"+a)); c.set(n==null?"—":n.toFixed(1)); }); };
+  watch(["x","y","z"].map(a=>I("sensor","toolhead_position_"+a)).concat([I("sensor","current_print_state")]), updMove);
+
+  /* system + lifetime stats */
+  const sys=el("div",{class:"nw-card"});
+  sys.append(el("div",{class:"pr-card-h"}, icon("cpu",18), "System & lifetime"));
+  const sg=el("div",{class:"pr-statgrid"}); const stats=[
+    ["MCU load","mcu_load"],["Memory","memory_used"],["System load","system_load"],["Queue","jobs_in_queue"],
+    ["Total jobs","totals_jobs"],["Print time","totals_print_time"],["Filament","totals_filament_used"],["Longest","longest_print"] ].map(([k,s])=>{ const c=chip(k); sg.append(c.node); return [c,I("sensor",s)]; });
+  sys.append(sg);
+  sys.append(prHoldBtn("Hold to emergency stop","power",1200,()=>{ pressBtn("emergency_stop","Emergency stop sent"); FX.success(); }));
+  const updSys=()=>stats.forEach(([c,id])=>c.set(has(id)?withUnit(id):"—"));
+  watch(stats.map(x=>x[1]),updSys);
+
+  ctl.append(tune, motion, sys); wrap.append(ctl);
+
+  setTimeout(()=>enter([...wrap.querySelectorAll(":scope > .pr-row > *, :scope > .nw-card")]),0);
+
+  /* release subscriptions / camera connection once the board is gone */
+  const cleaner=setInterval(()=>{ if(!outer.isConnected){ clearInterval(cleaner); clearInterval(poll); subs.forEach(u=>u&&u()); camImg.onerror=null; camImg.removeAttribute("src"); } },1500);
+  return outer;
+}
+
+/* DEMO data for the printer board (prefix = CONFIG.printer.prefix or the real one) */
+function printerDemoStates(){
+  const px=(CONFIG.printer&&CONFIG.printer.prefix)||"office_klipper_ender_3_s1", o={};
+  const set=(d,s,state,attrs)=>{ o[`${d}.${px}_${s}`]={entity_id:`${d}.${px}_${s}`,state:String(state),attributes:attrs||{}}; };
+  set("sensor","current_print_state","printing",{device_class:"enum"}); set("sensor","printer_state","ready"); set("sensor","printer_message","Printer is ready");
+  set("sensor","filename","Benchy_PETG_3h38m.gcode"); set("sensor","progress",42.6,{unit_of_measurement:"%"});
+  set("sensor","current_layer",367); set("sensor","total_layer",860); set("sensor","print_time_left",2.1,{unit_of_measurement:"h"});
+  set("sensor","print_eta",new Date(Date.now()+2.1*3600e3).toISOString()); set("sensor","print_duration",96,{unit_of_measurement:"min"});
+  set("sensor","filament_used",11.4,{unit_of_measurement:"m"});
+  set("sensor","extruder_temperature",234.8,{unit_of_measurement:"°C"}); set("number","extruder_target",235,{min:0,max:350,unit_of_measurement:"°C"}); set("sensor","extruder_power",24,{});
+  set("sensor","bed_temperature",79.9,{unit_of_measurement:"°C"}); set("number","bed_target",80,{min:0,max:130,unit_of_measurement:"°C"}); set("sensor","bed_power",31,{});
+  set("number","fan_speed",35,{min:0,max:100}); set("number","speed_factor",100,{min:0,max:200});
+  set("sensor","hotend_fan",100,{unit_of_measurement:"%"}); set("sensor","print_speed",48,{unit_of_measurement:"mm/s"}); set("binary_sensor","e0_sensor","on");
+  set("sensor","toolhead_position_x",113.4,{}); set("sensor","toolhead_position_y",117.2,{}); set("sensor","toolhead_position_z",31.4,{});
+  ["pause_print","resume_print","cancel_print","emergency_stop","home_all_axes","home_x_axis","home_y_axis","home_z_axis"].forEach(b=>set("button",b,"unknown"));
+  set("sensor","mcu_load",3.4,{}); set("sensor","memory_used",3.8,{unit_of_measurement:"%"}); set("sensor","system_load",0.1,{}); set("sensor","jobs_in_queue",0,{});
+  set("sensor","totals_jobs",37,{}); set("sensor","totals_print_time","15h 34m 46s",{}); set("sensor","totals_filament_used",51.5,{unit_of_measurement:"m"}); set("sensor","longest_print","5h 35m 51s",{});
+  return o;
+}
+
+
+/* ---- PRINTER ALERTS — in-dashboard banners on every board (no HA automations) ---- */
+function printerAlert({ic,color,title,sub,sticky}){
+  let host=document.getElementById("prAlerts");
+  if(!host){ host=el("div",{class:"pr-alerts",id:"prAlerts"}); document.body.append(host); }
+  while(host.children.length>=3) host.firstChild.remove();
+  const close=()=>{ card.classList.add("out"); setTimeout(()=>card.remove(),350); };
+  const card=el("div",{class:"pr-alert",style:"--ac:"+color,onclick:()=>{ close(); if(current!=="printer") show("printer"); }},
+    el("div",{class:"ai"},icon(ic,23)), el("div",{class:"at"}, el("div",{class:"t"},title), el("div",{class:"s"},sub||"")),
+    el("div",{class:"ax",onclick:(e)=>{ e.stopPropagation(); close(); }}, icon("x",15)));
+  host.append(card); FX.success();
+  if(!sticky) setTimeout(()=>{ if(card.isConnected) close(); },90000);
+}
+function initPrinterAlerts(){
+  let prev=null, prevPS=null;
+  const known=(v)=>v&&!/^(unknown|unavailable)$/i.test(v);
+  const check=()=>{
+    const px=printerPrefix(); if(!px) return;
+    const A=(CONFIG.printer||{}).alerts||{};
+    const s=STORE.get(`sensor.${px}_current_print_state`).state, ps=STORE.get(`sensor.${px}_printer_state`).state;
+    const fn=(STORE.get(`sensor.${px}_filename`).state||"").replace(/\.gcode$/i,"")||"Print";
+    const mins=parseFloat(STORE.get(`sensor.${px}_print_duration`).state);
+    const took=isNaN(mins)?"":(Math.floor(mins/60)?Math.floor(mins/60)+"h ":"")+Math.round(mins%60)+"m";
+    if(known(s) && known(prev) && s!==prev){
+      const wasRunning=prev==="printing"||prev==="paused";
+      if(s==="complete" && wasRunning && A.done!==false) printerAlert({ic:"check",color:"#9be15d",title:"Print finished",sub:fn+(took?" · took "+took:"")});
+      else if(s==="paused" && prev==="printing" && A.paused!==false){
+        const fs=STORE.get(`binary_sensor.${px}_e0_sensor`).state;
+        printerAlert({ic:"pause",color:"#ffd60a",title:"Print paused",sub:fn+(fs==="off"?" · filament sensor reports empty":""),sticky:true}); }
+      else if(s==="error" && A.error!==false) printerAlert({ic:"printer",color:"#ff5e7e",title:"Print error",sub:fn,sticky:true});
+      else if(s==="cancelled" && wasRunning) toast("Print cancelled");
+    }
+    if(known(ps) && known(prevPS) && ps!==prevPS && /^(error|shutdown)$/.test(ps) && A.error!==false){
+      const m=STORE.get(`sensor.${px}_printer_message`).state;
+      printerAlert({ic:"printer",color:"#ff5e7e",title:"Printer "+ps,sub:known(m)?m:"Check Klipper / Mainsail",sticky:true}); }
+    if(known(s)) prev=s; if(known(ps)) prevPS=ps;
+  };
+  check();
+  STORE.subAny((id)=>{ if(id.startsWith("sensor.") && (id.endsWith("_current_print_state")||id.endsWith("_printer_state"))) check(); });
+}
+
+/* --- Printer settings --- */
+function sec_Printer(){
+  const sec=el("div",{class:"set-section"});
+  sec.append(el("div",{class:"set-section-head"}, icon("printer",18), el("div",{class:"h"},"Printer"), el("div",{class:"d"},"Moonraker / Klipper 3D printer")));
+  const P=CONFIG.printer||{}, st={ name:P.name||"", prefix:P.prefix||"", alerts:{done:true,paused:true,error:true,...(P.alerts||{})}, presets:(P.presets||[]).map(p=>({...p})) };
+  const commit=(msg)=>{ Settings.save({ printer:{ name:st.name, prefix:st.prefix, alerts:{...st.alerts}, presets:st.presets.map(p=>({...p})) } }); toast(msg||"Printer updated"); };
+  const txt=(val,ph,key,msg)=>{ const i=el("input",{type:"text",value:val,placeholder:ph}); i.addEventListener("change",()=>{ st[key]=i.value.trim(); commit(msg); }); return i; };
+  sec.append(el("div",{class:"set-row"}, el("div",{class:"set-lbl"},"Printer name", el("div",{class:"set-hint"},"Shown on the Printer board")), el("div",{class:"set-val"}, txt(st.name,"e.g. Ender 3 S1","name"))));
+  const det=(()=>{ const keep=CONFIG.printer.prefix; CONFIG.printer.prefix=""; const d=printerPrefix(); CONFIG.printer.prefix=keep; return d; })();
+  sec.append(el("div",{class:"set-row"}, el("div",{class:"set-lbl"},"Entity prefix", el("div",{class:"set-hint"},det?("Leave empty to auto-detect · found: "+det):"Leave empty to auto-detect · none found")), el("div",{class:"set-val"}, txt(st.prefix,"auto","prefix"))));
+  [["done","Alert when a print finishes","Banner on every board"],["paused","Alert when a print pauses","Includes filament-runout hint"],["error","Alert on printer errors","Stays until dismissed"]].forEach(([k,l,h])=>{
+    const tog=el("div",{class:"set-toggle"+(st.alerts[k]?" on":""),onclick:()=>{ st.alerts[k]=!st.alerts[k]; tog.classList.toggle("on",st.alerts[k]); FX.tick(); commit("Alerts updated"); }}, el("i"));
+    sec.append(el("div",{class:"set-row"}, el("div",{class:"set-lbl"},l,el("div",{class:"set-hint"},h)), el("div",{class:"set-val"},tog))); });
+  const list=el("div",{class:"pr-set-presets"});
+  const draw=()=>{ list.innerHTML="";
+    st.presets.forEach((p,i)=>{ const n=el("input",{type:"text",value:p.name,placeholder:"Name"}), a=el("input",{type:"number",value:p.nozzle,placeholder:"Nozzle °C",min:0,max:350}), b=el("input",{type:"number",value:p.bed,placeholder:"Bed °C",min:0,max:130});
+      n.addEventListener("change",()=>{ p.name=n.value; commit("Preset updated"); }); a.addEventListener("change",()=>{ p.nozzle=Math.max(0,Math.min(350,+a.value||0)); commit("Preset updated"); }); b.addEventListener("change",()=>{ p.bed=Math.max(0,Math.min(130,+b.value||0)); commit("Preset updated"); });
+      list.append(el("div",{class:"r"}, n, a, b, el("div",{class:"set-btn danger",onclick:()=>{ st.presets.splice(i,1); commit("Preset removed"); }}, icon("trash",14)))); });
+    list.append(el("div",{class:"set-btn",onclick:()=>{ st.presets.push({name:"New",nozzle:200,bed:60}); commit("Preset added"); }}, icon("check",14), "Add preset")); };
+  draw();
+  sec.append(el("div",{class:"set-row",style:"align-items:flex-start"}, el("div",{class:"set-lbl"},"Heat presets",el("div",{class:"set-hint"},"Name · nozzle °C · bed °C")), el("div",{class:"set-val",style:"flex:1"}, list)));
+  return sec;
+}
+
 /* ---- PLACEHOLDER (boards coming next) ---------------------------------- */
 function placeholder(b){
   const notes={
@@ -3321,6 +3767,7 @@ const SETTINGS_PAGES = [
   { id:"climate",    icon:"thermometer",  label:"Climate",     sections:()=>[sec_ClimateUnits(), sec_ClimateOutdoor()] },
   { id:"utilities",  icon:"plug",         label:"Utilities",   sections:()=>[sec_UtilitiesAppliances()] },
   { id:"network",    icon:"router",       label:"Network",     sections:()=>[sec_NetworkGateway(), sec_NetworkDevices(), sec_NetworkPoE(), sec_NetworkClients()] },
+  { id:"printer",    icon:"printer",     label:"Printer",     sections:()=>[sec_Printer()] },
   { id:"about",      icon:"cog",          label:"About",       sections:()=>[sec_About()] },
 ];
 
@@ -4618,7 +5065,7 @@ async function boot(){
   tickClock(); setInterval(tickClock,15000);
 
   if(CONFIG.demo){
-    STORE.setStates(demoStates());
+    STORE.setStates(Object.assign(demoStates(),printerDemoStates()));
     setConn(false,"Demo mode");
     // gentle ambient drift on current temperature so it feels alive
     setInterval(()=>{ const id=CONFIG.entities.climate; const s=STORE.get(id);
@@ -4663,7 +5110,7 @@ async function boot(){
         }
       }catch(e){ /* No casa custom_component installed — that's fine, dashboard.html runs standalone too. */ }
     }
-    catch(e){ setConn(false,"Demo (no HA)"); STORE.setStates(demoStates());
+    catch(e){ setConn(false,"Demo (no HA)"); STORE.setStates(Object.assign(demoStates(),printerDemoStates()));
       toast("Couldn't reach HA — check URL/token. Running demo."); console.warn(e); }
   }
 
@@ -4675,6 +5122,7 @@ async function boot(){
   if(gear){ gear.innerHTML = iconSVG("cog",22);
     gear.addEventListener("click", ()=>{ FX.tick(); openSettings(); }); }
 
+  initPrinterAlerts();
   show("home");
 }
 boot();
