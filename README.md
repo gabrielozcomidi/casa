@@ -12,6 +12,8 @@
 
 ## Install (HACS — recommended)
 
+> **Platforms:** Casa is a plain web app (no external services or fonts), so it runs the same on macOS, Windows, Linux, iPadOS and Android — any modern browser: Chrome/Chromium/Edge 111+, Firefox 113+, Safari 16.2+. On machines without GPU acceleration (common on Linux), **Settings → Display → Visual effects** switches to a lighter look automatically.
+
 1. In HACS → **Integrations** → **⋮** → **Custom repositories** → paste `https://github.com/gabrielozcomidi/casa` → category **Integration** → **Add**
 2. HACS → search **Casa** → **Install** → **Restart Home Assistant**
 3. **Settings → Devices & Services → + Add Integration → Casa** → walk the wizard (7 entity dropdowns, auto-filled where possible)

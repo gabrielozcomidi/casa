@@ -1194,6 +1194,11 @@
   html.short .pr-board{ gap:10px; padding-bottom:84px; }  html.short .pr-board > .nw-card{ padding:11px 13px; gap:8px; }  html.short .pr-thumb{ width:42px; height:42px; border-radius:12px; }  html.short .pr-thumb svg{ width:20px; height:20px; }  html.short .pr-ib{ height:34px; min-width:34px; border-radius:17px; }  html.short .pr-ib svg{ width:16px; height:16px; }  html.short .pr-ring{ width:88px; height:88px; }  html.short .pr-ring .v{ font-size:21px; }  html.short .pr-ring .rb,html.short .pr-ring .rf{ stroke-width:10; }  html.short .pr-job-body{ gap:12px; }  html.short .pr-stats{ gap:6px; }  html.short .pr-stats .util-chip{ padding:5px 10px; gap:0; }  html.short .pr-stats .util-chip .k{ font-size:9px; }  html.short .pr-hold.slim .pr-hold-in{ padding:6px; font-size:11.5px; }  html.short .pr-preset{ padding:6px 12px; font-size:12px; }  html.short .pr-heat-rows{ gap:7px; }  html.short .pr-heater{ padding:7px 10px; gap:6px 10px; }  html.short .pr-heater .hi{ width:36px; height:36px; border-radius:11px; }  html.short .pr-heater .hi svg{ width:18px; height:18px; }  html.short .pr-heater .hv{ font-size:21px; }  html.short .pr-heater .bp{ height:30px; }  html.short .pr-tabs .subtab{ padding:6px 10px; }  html.short .pr-pane{ gap:7px; }  html.short .pr-pane .bp{ height:30px; }  html.short .pr-sl-top{ margin-bottom:4px; }  html.short .pr-chips .util-chip,html.short .pr-statgrid .util-chip{ padding:5px 10px; }  html.short .pr-mini{ padding:7px 6px; }  html.short .pr-jog{ grid-auto-rows:34px; }  html.short .pr-hold-in{ padding:9px; }
 
 
+  /* Lite effects (software rendering / low-power machines): no live blur, static background */
+  html.fx-lite{ --glass:rgba(26,28,50,.74); --glass-strong:rgba(38,41,72,.84); }
+  html.fx-lite *{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  html.fx-lite .blob{ animation:none !important; }
+  html.fx-lite .nw-card.glow::before{ display:none; }
   /* printer alerts (in-dashboard, no automations) */
   .pr-alerts{ position:fixed; top:calc(84px + var(--safe-t)); left:50%; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; gap:10px; width:min(460px, calc(100vw - 28px)); pointer-events:none; }
   .pr-alert{ pointer-events:auto; display:flex; align-items:center; gap:13px; padding:13px 14px; border-radius:22px; cursor:pointer;
@@ -1417,7 +1422,7 @@ const CONFIG = {
     ],
   },
   // Display — "scale": "auto" or a percentage ("80"…"150"). 100 = unchanged.
-  ui: { scale: "100" },
+  ui: { scale: "100", effects: "auto" },
   // Printer board — Moonraker/Klipper. Leave prefix empty to auto-discover it
   // (e.g. "office_klipper_ender_3_s1" → sensor.office_klipper_ender_3_s1_progress).
   printer: {
@@ -3593,6 +3598,32 @@ function sec_Display(){
   return sec;
 }
 
+
+/* ---- VISUAL EFFECTS — full glass blur vs lite (software rendering, e.g. Linux without GPU acceleration) ---- */
+function softwareRenderer(){
+  try{ const c=document.createElement("canvas"), gl=c.getContext("webgl")||c.getContext("experimental-webgl"); if(!gl) return "no WebGL";
+    const ext=gl.getExtension("WEBGL_debug_renderer_info"); const r=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):"";
+    return /swiftshader|llvmpipe|softpipe|software|microsoft basic/i.test(r)?(r||"software"):""; }catch(e){ return ""; }
+}
+function effectiveFx(){ const m=(CONFIG.ui&&CONFIG.ui.effects)||"auto"; if(m==="auto") return softwareRenderer()?"lite":"full"; return m; }
+function applyFx(){ document.documentElement.classList.toggle("fx-lite", effectiveFx()==="lite"); }
+
+function sec_DisplayEffects(){
+  const sec=el("div",{class:"set-section"});
+  sec.append(el("div",{class:"set-section-head"}, icon("sparkles",18), el("div",{class:"h"},"Visual effects"), el("div",{class:"d"},"Glass blur & animated background")));
+  const sw=softwareRenderer();
+  const cur=String((CONFIG.ui&&CONFIG.ui.effects)||"auto"), row=el("div",{class:"seg",style:"align-self:flex-start"});
+  [["auto","Auto"],["full","Full"],["lite","Lite"]].forEach(([v,l])=>{ const b=el("div",{class:"subtab"+(v===cur?" active":""),onclick:()=>{
+    [...row.children].forEach(c=>c.classList.toggle("active",c===b)); FX.tick();
+    CONFIG.ui={...(CONFIG.ui||{}),effects:v}; applyFx();
+    Settings.overlay=deepMerge(Settings.overlay||{},{ui:{effects:v}}); persistOverlay(Settings.overlay);
+    if(Settings.syncEnabled()) Settings.pushToHA().catch(()=>{}); toast("Visual effects: "+l); }},l); row.append(b); });
+  sec.append(el("div",{class:"set-row",style:"flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px;min-height:0;height:auto"},
+    el("div",{class:"set-lbl"},"Effects", el("div",{class:"set-hint"},"Lite turns off live blur and the animated background — use it if the dashboard is slow or heats up your machine. Auto picks Lite when the browser has no GPU acceleration.")), row));
+  sec.append(el("div",{class:"set-hint",style:"margin:2px 0 10px"}, sw?("Software rendering detected ("+sw+") — Auto uses Lite."):"GPU acceleration looks available — Auto uses Full."));
+  return sec;
+}
+
 /* ---- PLACEHOLDER (boards coming next) ---------------------------------- */
 function placeholder(b){
   const notes={
@@ -3799,7 +3830,7 @@ const SETTINGS_PAGES = [
   { id:"utilities",  icon:"plug",         label:"Utilities",   sections:()=>[sec_UtilitiesAppliances()] },
   { id:"network",    icon:"router",       label:"Network",     sections:()=>[sec_NetworkGateway(), sec_NetworkDevices(), sec_NetworkPoE(), sec_NetworkClients()] },
   { id:"printer",    icon:"printer",     label:"Printer",     sections:()=>[sec_Printer()] },
-  { id:"display",    icon:"monitor",     label:"Display",     sections:()=>[sec_Display()] },
+  { id:"display",    icon:"monitor",     label:"Display",     sections:()=>[sec_Display(), sec_DisplayEffects()] },
   { id:"about",      icon:"cog",          label:"About",       sections:()=>[sec_About()] },
 ];
 
@@ -5155,7 +5186,7 @@ async function boot(){
     gear.addEventListener("click", ()=>{ FX.tick(); openSettings(); }); }
 
   initPrinterAlerts();
-  applyScale();
+  applyScale(); applyFx();
   show("home");
 }
 boot();
