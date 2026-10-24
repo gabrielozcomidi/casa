@@ -72,14 +72,19 @@
   .blob{ position:absolute; border-radius:50%; filter:blur(70px); opacity:.5;
          will-change:transform; mix-blend-mode:screen; }
   .blob.b1{ width:46vw; height:46vw; left:-8vw; top:-6vw; background:var(--accent);
-            animation:drift1 22s ease-in-out infinite; }
+            animation:drift1 22s steps(40,end) infinite; }
   .blob.b2{ width:40vw; height:40vw; right:-6vw; top:18vh; background:var(--accent-2);
-            animation:drift2 27s ease-in-out infinite; }
+            animation:drift2 27s steps(40,end) infinite; }
   .blob.b3{ width:38vw; height:38vw; left:24vw; bottom:-14vw; background:var(--rose);
-            opacity:.32; animation:drift3 31s ease-in-out infinite; }
+            opacity:.32; animation:drift3 31s steps(40,end) infinite; }
   @keyframes drift1{ 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(8vw,6vh) scale(1.12)} }
   @keyframes drift2{ 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-7vw,5vh) scale(1.08)} }
   @keyframes drift3{ 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(5vw,-7vh) scale(1.15)} }
+  /* GPU: every glass card re-blurs whatever is behind it each time the blobs move, so the blobs
+     step at ~4 fps (the 70px blur hides it) instead of 60 — and stop entirely for reduced-motion. */
+  .bp{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }   /* nested blur inside an already-frosted card */
+  .nw-card.pr-cam{ -webkit-backdrop-filter:none; backdrop-filter:none; }             /* live video must not sit under a blur */
+  @media (prefers-reduced-motion:reduce){ .blob{ animation:none !important; } }
   #grain{ position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.05;
           background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"); }
 
@@ -1089,7 +1094,7 @@
    * ----------------------------------------------------------------------- */
   .pr-board{ flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto minmax(min-content,1fr); gap:14px; padding:2px 2px 92px; overflow-y:auto; scrollbar-width:none; }
   .pr-board::-webkit-scrollbar{ display:none; }
-  .pr-board > .nw-card{ padding:15px; gap:11px; min-height:0; }
+  .pr-board > .nw-card{ padding:15px; gap:11px; }   /* no min-height:0 — cards must never be squeezed below their content */
   @media (max-width:700px){ .pr-board{ grid-template-columns:1fr; grid-template-rows:none; } }
   .pr-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .pr-title{ display:flex; align-items:center; gap:12px; min-width:0; }
@@ -1182,6 +1187,12 @@
   .pr-hold-in{ position:relative; display:flex; align-items:center; justify-content:center; gap:9px; padding:12px; font-size:13px; font-weight:700; color:#ff8a9d; }
   .pr-hold.holding .pr-hold-in{ color:#fff; }
   .pr-hold.slim{ border-radius:14px; } .pr-hold.slim .pr-hold-in{ padding:9px; font-size:12px; }
+
+  .pr-board > .nw-card > *{ flex-shrink:0; }   /* children never get squeezed — the board scrolls instead */
+  /* Short screens (e.g. 1080p at 125–150% scaling ≈ 1280×720): compact everything so it still fits one screen */
+  /* Short viewports (effective height <= 860px — set by JS so it follows the Display scale) */
+  html.short .pr-board{ gap:10px; padding-bottom:84px; }  html.short .pr-board > .nw-card{ padding:11px 13px; gap:8px; }  html.short .pr-thumb{ width:42px; height:42px; border-radius:12px; }  html.short .pr-thumb svg{ width:20px; height:20px; }  html.short .pr-ib{ height:34px; min-width:34px; border-radius:17px; }  html.short .pr-ib svg{ width:16px; height:16px; }  html.short .pr-ring{ width:88px; height:88px; }  html.short .pr-ring .v{ font-size:21px; }  html.short .pr-ring .rb,html.short .pr-ring .rf{ stroke-width:10; }  html.short .pr-job-body{ gap:12px; }  html.short .pr-stats{ gap:6px; }  html.short .pr-stats .util-chip{ padding:5px 10px; gap:0; }  html.short .pr-stats .util-chip .k{ font-size:9px; }  html.short .pr-hold.slim .pr-hold-in{ padding:6px; font-size:11.5px; }  html.short .pr-preset{ padding:6px 12px; font-size:12px; }  html.short .pr-heat-rows{ gap:7px; }  html.short .pr-heater{ padding:7px 10px; gap:6px 10px; }  html.short .pr-heater .hi{ width:36px; height:36px; border-radius:11px; }  html.short .pr-heater .hi svg{ width:18px; height:18px; }  html.short .pr-heater .hv{ font-size:21px; }  html.short .pr-heater .bp{ height:30px; }  html.short .pr-tabs .subtab{ padding:6px 10px; }  html.short .pr-pane{ gap:7px; }  html.short .pr-pane .bp{ height:30px; }  html.short .pr-sl-top{ margin-bottom:4px; }  html.short .pr-chips .util-chip,html.short .pr-statgrid .util-chip{ padding:5px 10px; }  html.short .pr-mini{ padding:7px 6px; }  html.short .pr-jog{ grid-auto-rows:34px; }  html.short .pr-hold-in{ padding:9px; }
+
 
   /* printer alerts (in-dashboard, no automations) */
   .pr-alerts{ position:fixed; top:calc(84px + var(--safe-t)); left:50%; transform:translateX(-50%); z-index:60; display:flex; flex-direction:column; gap:10px; width:min(460px, calc(100vw - 28px)); pointer-events:none; }
@@ -1405,6 +1416,8 @@ const CONFIG = {
         options:[ {sw:"switch.laundry_machine_child_lock",label:"Child lock"} ] },
     ],
   },
+  // Display — "scale": "auto" or a percentage ("80"…"150"). 100 = unchanged.
+  ui: { scale: "100" },
   // Printer board — Moonraker/Klipper. Leave prefix empty to auto-discover it
   // (e.g. "office_klipper_ender_3_s1" → sensor.office_klipper_ender_3_s1_progress).
   printer: {
@@ -3542,6 +3555,44 @@ function sec_Printer(){
   return sec;
 }
 
+
+/* ---- DISPLAY SCALE — match the dashboard to the screen -------------------- *
+ * Scales #app with a transform (pointer coordinates stay in real screen pixels, so
+ * drag-and-drop keeps working). "auto" fits the design (~1180x760) to the window. */
+function effectiveScale(){
+  const m=(CONFIG.ui&&CONFIG.ui.scale)||"100";
+  if(m==="auto"){ if(innerWidth<760) return 1;
+    return Math.max(.8,Math.min(1.5,Math.round(Math.min(innerWidth/1180,innerHeight/760)*20)/20)); }
+  const n=parseFloat(m)/100; return n>0?n:1;
+}
+function applyScale(){
+  const s=effectiveScale(), app=document.getElementById("app"); if(!app) return;
+  app.style.transformOrigin="0 0";
+  if(s===1){ app.style.transform=""; app.style.width=""; app.style.height=""; }
+  else { app.style.transform=`scale(${s})`; app.style.width=(innerWidth/s)+"px"; app.style.height=(innerHeight/s)+"px"; }
+  document.documentElement.classList.toggle("short", innerHeight/s<=860);
+}
+addEventListener("resize",()=>{ applyScale(); });
+
+function sec_Display(){
+  const sec=el("div",{class:"set-section"});
+  sec.append(el("div",{class:"set-section-head"}, icon("monitor",18), el("div",{class:"h"},"Display"), el("div",{class:"d"},"Match the dashboard to your screen")));
+  const info=el("div",{class:"set-hint",style:"margin:2px 0 10px"});
+  const refresh=()=>{ info.textContent=`Window ${innerWidth}×${innerHeight} · screen ${screen.width}×${screen.height} @${(devicePixelRatio||1).toFixed(2)}x · scale now ${Math.round(effectiveScale()*100)}%`; };
+  refresh();
+  const opts=[["auto","Auto"],["80","80%"],["90","90%"],["100","100%"],["110","110%"],["125","125%"],["150","150%"]];
+  const cur=String((CONFIG.ui&&CONFIG.ui.scale)||"100"), row=el("div",{class:"seg",style:"align-self:flex-start;flex-wrap:wrap"});
+  opts.forEach(([v,l])=>{ const b=el("div",{class:"subtab"+(v===cur?" active":""),onclick:()=>{
+    [...row.children].forEach(c=>c.classList.toggle("active",c===b)); FX.tick();
+    CONFIG.ui={...(CONFIG.ui||{}),scale:v}; applyScale(); refresh();
+    Settings.overlay=deepMerge(Settings.overlay||{},{ui:{scale:v}}); persistOverlay(Settings.overlay);
+    if(Settings.syncEnabled()) Settings.pushToHA().catch(()=>{}); toast("Display scale: "+l); }},l); row.append(b); });
+  sec.append(el("div",{class:"set-row",style:"flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px;min-height:0;height:auto"},
+    el("div",{class:"set-lbl"},"Display scale", el("div",{class:"set-hint"},"Auto fits the dashboard to this window. Lower it if things are cut off, raise it for a big screen.")), row));
+  sec.append(info);
+  return sec;
+}
+
 /* ---- PLACEHOLDER (boards coming next) ---------------------------------- */
 function placeholder(b){
   const notes={
@@ -3748,6 +3799,7 @@ const SETTINGS_PAGES = [
   { id:"utilities",  icon:"plug",         label:"Utilities",   sections:()=>[sec_UtilitiesAppliances()] },
   { id:"network",    icon:"router",       label:"Network",     sections:()=>[sec_NetworkGateway(), sec_NetworkDevices(), sec_NetworkPoE(), sec_NetworkClients()] },
   { id:"printer",    icon:"printer",     label:"Printer",     sections:()=>[sec_Printer()] },
+  { id:"display",    icon:"monitor",     label:"Display",     sections:()=>[sec_Display()] },
   { id:"about",      icon:"cog",          label:"About",       sections:()=>[sec_About()] },
 ];
 
@@ -5103,6 +5155,7 @@ async function boot(){
     gear.addEventListener("click", ()=>{ FX.tick(); openSettings(); }); }
 
   initPrinterAlerts();
+  applyScale();
   show("home");
 }
 boot();
